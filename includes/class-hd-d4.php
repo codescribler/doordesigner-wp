@@ -247,6 +247,7 @@ class HD_DD_D4 {
 		if ( $experiment ) {
 			$payload['experiment'] = $experiment;
 		}
+		$payload = HD_DD_Found_Via::add_to( $payload, $p );
 		$this->repository->update_payload( $saved['id'], $payload );
 
 		$row = $this->repository->get( $saved['id'] );

@@ -66,6 +66,14 @@
     return (typeof window !== 'undefined' && window.hdAnalytics) ? window.hdAnalytics : null;
   }
 
+  // How this visitor first arrived, {ref, utm}, to send with their lead; null when unknown.
+  // Only the analytics plugin's full script has arrival(): not its early stub, nor a release
+  // before 1.10.0.
+  function arrival() {
+    var t = tracker();
+    try { return (t && typeof t.arrival === 'function' && t.arrival()) || null; } catch (e) { return null; }
+  }
+
   // This plugin's own version, printed into HD_DD_CONFIG by class-hd-assets.php.
   // Read at call time, not at load: the config is localised onto the main app
   // script, which loads after this file. Stamped on every event so the manager
@@ -142,5 +150,5 @@
 
   var classic = create(FUNNEL, ORDER);
 
-  return { ORDER: ORDER, ORDER_V3: ORDER_V3, ORDER_V4: ORDER_V4, ORDER_V5: ORDER_V5, create: create, step: classic.step, lead: classic.lead, muted: muted, attach: attach, milestoneFor: milestoneFor };
+  return { ORDER: ORDER, ORDER_V3: ORDER_V3, ORDER_V4: ORDER_V4, ORDER_V5: ORDER_V5, create: create, step: classic.step, lead: classic.lead, muted: muted, arrival: arrival, attach: attach, milestoneFor: milestoneFor };
 }));

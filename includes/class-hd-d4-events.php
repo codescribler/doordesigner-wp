@@ -72,19 +72,23 @@ class HD_DD_D4_Events {
 			return 0;
 		}
 		$details = $details + array( 'name' => '', 'phone' => '', 'postcode' => '', 'overwrite' => false );
-		$id      = HD_DD_Manager_Queue::enqueue(
-			array(
-				'type'    => $type,
-				'email'   => (string) $row->customer_email,
-				'door'    => self::door( $row ),
-				'details' => array(
-					'name'      => (string) $details['name'],
-					'phone'     => (string) $details['phone'],
-					'postcode'  => (string) $details['postcode'],
-					'overwrite' => (bool) $details['overwrite'],
-				),
-			)
+		$event   = array(
+			'type'    => $type,
+			'email'   => (string) $row->customer_email,
+			'door'    => self::door( $row ),
+			'details' => array(
+				'name'      => (string) $details['name'],
+				'phone'     => (string) $details['phone'],
+				'postcode'  => (string) $details['postcode'],
+				'overwrite' => (bool) $details['overwrite'],
+			),
 		);
+		// Where the visitor came from, with a new door only (HD_DD_Found_Via).
+		$payload = json_decode( (string) $row->payload, true );
+		if ( 'door_added' === $type && ! empty( $payload['foundVia'] ) ) {
+			$event['foundVia'] = (string) $payload['foundVia'];
+		}
+		$id = HD_DD_Manager_Queue::enqueue( $event );
 		if ( ! $id ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- the owner must be able to find a lost event.
 			error_log( sprintf( 'HD Door Designer: the manager event %s for %s could not be queued. Add it to the manager by hand.', $type, (string) $row->reference ) );

@@ -173,6 +173,7 @@ class HD_DD_D4_Doors {
 		if ( $experiment ) {
 			$payload['experiment'] = $experiment;
 		}
+		$payload = HD_DD_Found_Via::add_to( $payload, $p );
 		$this->repository->update_payload( $saved['id'], $payload );
 		$queued = HD_DD_D4_Events::send( 'door_added', $this->repository->get( $saved['id'] ) ) > 0;
 		HD_DD_D4_Mailer::send_owner_door_added( $payload, HD_DD_Plugin::settings()['recipient_email'], $image ? array( $image['path'] ) : array(), $queued );

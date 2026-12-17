@@ -134,6 +134,7 @@
 				whenPainted: function () { return self.whenPainted(); },
 				experiment: function () { return self.experiment; },
 				hasHandle: function () { return !self.needHandle; },
+				arrival: function () { return W.HD_DD_Funnel && W.HD_DD_Funnel.arrival ? W.HD_DD_Funnel.arrival() : null; },
 				effort: function () { return self.effort ? self.effort.snapshot() : null; },
 				onNoHandle: function () { if (self.doorView && self.doorView.bubble) { self.doorView.bubble(); } },
 				onLead: function (body) { self.onLead(body); },

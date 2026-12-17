@@ -214,6 +214,7 @@ class HD_DD_Enquiry {
 		if ( $experiment ) {
 			$payload['experiment'] = $experiment;
 		}
+		$payload = HD_DD_Found_Via::add_to( $payload, $params );
 		$this->repository->update_payload( $saved['id'], $payload );
 
 		$recipient = HD_DD_Plugin::settings()['recipient_email'];

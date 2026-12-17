@@ -148,6 +148,9 @@
 			};
 			var exp = o.experiment ? o.experiment() : null;
 			if (exp) { data.experiment = exp; }
+			// Where they first came from; null when unknown (funnel.js).
+			var came = o.funnel && o.funnel.arrival ? o.funnel.arrival() : null;
+			if (came) { data.arrival = came; }
 
 			var shot = snapshot(o.getCanvas ? o.getCanvas() : null);
 			if (shot) { data.image = shot; }

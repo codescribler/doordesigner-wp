@@ -224,6 +224,9 @@ class HD_DD_Mailer {
 		$lines[] = sprintf( "%-12s %s", __( 'Telephone:', 'hd-door-designer' ), ( isset( $c['telephone'] ) && '' !== $c['telephone'] ) ? $c['telephone'] : __( '(not given)', 'hd-door-designer' ) );
 		$lines[] = sprintf( "%-12s %s", __( 'Email:', 'hd-door-designer' ), isset( $c['email'] ) ? $c['email'] : '' );
 		$lines[] = sprintf( "%-12s %s", __( 'Postcode:', 'hd-door-designer' ), isset( $c['postcode'] ) ? $c['postcode'] : '' );
+		if ( ! empty( $payload['foundVia'] ) ) {
+			$lines[] = __( 'Found us via: ', 'hd-door-designer' ) . $payload['foundVia'];
+		}
 		$lines[] = '';
 		$lines[] = __( '— DESIGN —', 'hd-door-designer' );
 

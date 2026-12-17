@@ -3,7 +3,7 @@
 // request and the lead. Same surface as HD_DD_D3Save (render/update/saved/token/setToken), same
 // honeypot, email checks, busy lock, paint wait and one-update-at-a-time logic as d3-save.js.
 //
-//   HD_DD_D4Ask.create({ store, cfg, known, getDesign(), getCanvas(), whenPainted?(), experiment(),
+//   HD_DD_D4Ask.create({ store, cfg, known, getDesign(), getCanvas(), whenPainted?(), experiment(), arrival?(),
 //                        hasHandle(), onNoHandle(), onLead(body), nextStep?() })
 //   known: reached from My designs, so the person is already known: no email input, store.addDoor.
 //   After the lead the form gives way to one slim line (hd-d4-saved): what autosave is doing
@@ -182,6 +182,8 @@
         if (exp) { body.experiment = exp; }
         var work = o.effort ? o.effort() : null;
         if (work) { body.effort = work; }
+        var came = o.arrival ? o.arrival() : null;   // where they first came from (funnel.js)
+        if (came) { body.arrival = came; }
         var shot = snapshot();
         if (shot) { body.image = shot; }
         var key = RS.designKey(o.getDesign());
