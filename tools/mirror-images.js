@@ -56,7 +56,10 @@ function missingFiles(manifest, dir) {
 
 async function main() {
   const ROOT = path.join(__dirname, '..');
-  const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/endurance-catalogue-full.json'), 'utf8'));
+  // A capture file can be given instead of the catalogue (to fetch its pictures before ingesting).
+  const src = process.argv.slice(2).find((a) => /\.json$/i.test(a)) || path.join(ROOT, 'data/endurance-catalogue-full.json');
+  const data = JSON.parse(fs.readFileSync(src, 'utf8'));
+  if (!data._imageUrls) { data._imageUrls = require('./merge-patch.js').collectImageUrls(data); }
   let manifest = null;
   try { manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/image-manifest.json'), 'utf8')); } catch (e) { /* no manifest yet: mirror the capture only */ }
   data._imageUrls = urlsToMirror(data, manifest);
@@ -65,7 +68,10 @@ async function main() {
   const skipped = total - plan.length;
   let ok = 0, fail = 0;
   const failures = [];
+  // --only-missing: keep files already mirrored (e.g. a second run straight after the first).
+  const onlyMissing = process.argv.includes('--only-missing');
   for (const item of plan) {
+    if (onlyMissing && fs.existsSync(path.join(ROOT, item.localPath))) { ok++; continue; }
     const r = await download(item.url, path.join(ROOT, item.localPath));
     if (r.ok) { ok++; } else { fail++; failures.push(item.url + (r.code ? ' (HTTP ' + r.code + ')' : '')); }
   }

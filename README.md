@@ -84,13 +84,18 @@ click Quote/Order while it runs.
 
 Endurance change options over time. To sync:
 1. `node tools/diff-capture.js data/endurance-catalogue-full.json <download>` — what changed.
-2. `node tools/ingest-capture.js <download>` — puts it in place. A renamed option keeps
-   the catalogue's existing label (saved designs use it) and is printed for you to decide.
-3. Rebuild: `node tools/build-render-model.js` (writes `data/render-model.json` and
+2. `node tools/mirror-images.js <download>` — fetches the download's pictures, so step 3 can
+   tell which new options Endurance has pictures for.
+3. `node tools/ingest-capture.js <download>` — updates the catalogue. It keeps the catalogue's
+   baseline door, names, ids and every option it has, and adds new options and per-style glass
+   whose pictures exist. Renames, new ids, options Endurance no longer shows, and new options
+   with no picture are printed for you to decide; none of them is applied.
+4. Rebuild: `node tools/build-render-model.js` (writes `data/render-model.json` and
    `data/image-manifest.json`; `--test` prints a sample assembly), then
-   `node tools/build-categories.js`.
-4. Re-mirror the images: `node tools/mirror-images.js` downloads every manifest image to
-   `assets/img/endurance/`; `node tools/mirror-images.js --check` confirms none is missing.
+   `node tools/build-categories.js` if the styles or their glass changed.
+   Re-mirror: `node tools/mirror-images.js` downloads every manifest image to
+   `assets/img/endurance/` (`--only-missing` skips files already there);
+   `node tools/mirror-images.js --check` lists any with no file.
 5. `node tools/check-saved-options.js` — lists any option saved designs use that has gone.
 6. On the live site, **Settings → Clear cached preview images**, so the site fetches the
    new pictures (it keeps each image it has fetched).
