@@ -126,13 +126,19 @@ class HD_DD_D4 {
 	/** The payload keys a lead-flow door adds before its picture and before its A/B arm. */
 	public function door_options( array $p, $image_always = false ) {
 		$effort = HD_DD_D4_Effort::clean( isset( $p['effort'] ) ? $p['effort'] : null );
+		$before = $effort ? array( 'effort' => $effort ) : array();
+		// Started from a featured door (?featured=ID, class-hd-d4-featured.php): {id, name}, for the badge.
+		$featured = class_exists( 'HD_DD_D4_Featured' ) ? HD_DD_D4_Featured::tag( $p ) : null;
+		if ( $featured ) {
+			$before['featured'] = $featured;
+		}
 		return array(
 			'kind_on_payload'   => true,
 			'flow_on_payload'   => true,
 			'before_image'      => array( 'pageUrl' => HD_DD_D4_Access::page_base( $this->store->text( $p, 'pageUrl' ) ) ),
 			'image_always'      => $image_always,
 			// How much designing went into the door (HD_DD_D4_Effort): shown to the business, never a gate.
-			'before_experiment' => $effort ? array( 'effort' => $effort ) : array(),
+			'before_experiment' => $before,
 			'found_via'         => true,
 		);
 	}

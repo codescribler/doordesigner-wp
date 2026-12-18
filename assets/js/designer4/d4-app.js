@@ -136,6 +136,7 @@
 				hasHandle: function () { return !self.needHandle; },
 				arrival: function () { return W.HD_DD_Funnel && W.HD_DD_Funnel.arrival ? W.HD_DD_Funnel.arrival() : null; },
 				effort: function () { return self.effort ? self.effort.snapshot() : null; },
+				featured: function () { return self.featured ? self.featured.id : null; },
 				onNoHandle: function () { if (self.doorView && self.doorView.bubble) { self.doorView.bubble(); } },
 				onLead: function (body) { self.onLead(body); },
 				nextStep: function () { return self.savedNext(); }
@@ -238,6 +239,8 @@
 		if (this.screen !== 'door' && !LATER[this.screen]) {
 			D3P.render.call(this);
 			if (this.shell) { this.shell.className += ' hd-d4'; }
+			// A featured link that is gone: a line says so above the door types.
+			if (this.screen === 'type' && W.HD_DD_D4Featured) { W.HD_DD_D4Featured.notice(this, this.shell); }
 			return;
 		}
 		if (this.doorView && this.doorView.destroy) { this.doorView.destroy(); }
@@ -265,6 +268,11 @@
 	// loadCopy: a bare ?design=TOKEN link (boot.js), the door as a copy with nothing saved.
 	P.loadCopy = function (token) { return W.HD_DD_D4Saved.loadCopy(this, token); };
 	P.openListed = function (token, screen) { return W.HD_DD_D4Saved.openListed(this, token, screen); };
+	// loadFeatured: a ?featured=ID link (boot.js), an admin's door opened as the visitor's own (d4-featured.js).
+	P.loadFeatured = function (id) {
+		if (!W.HD_DD_D4Featured) { this.render(); return Promise.resolve(); }
+		return W.HD_DD_D4Featured.load(this, id);
+	};
 
 	// The emailed link: {token, k} proves the email, then My designs.
 	// A reload after boot.js took k out of the address has no k: the pair the store kept is used.
@@ -286,5 +294,6 @@
 	};
 
 	if (W.HD_DD_D4Extras) { W.HD_DD_D4Extras.install(App); }
+	if (W.HD_DD_D4Featured) { W.HD_DD_D4Featured.install(App); }
 	W.HD_DD_Designer4App = App;
 })(typeof window !== 'undefined' ? window : this);

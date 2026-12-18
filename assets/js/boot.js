@@ -64,18 +64,23 @@
 			var saved = null;
 			var designs = null; // a Designer 4 "my designs" link: ?designs=TOKEN&k=KEY
 			var designsKey = '';
+			var featured = null; // a featured door's link: ?featured=ID (d4-featured.js)
 			try {
 				var qs = new URLSearchParams(window.location.search);
 				saved = qs.get('design');
 				designs = qs.get('designs');
 				designsKey = qs.get('k') || '';
-			} catch (e) { saved = null; designs = null; }
+				featured = qs.get('featured');
+			} catch (e) { saved = null; designs = null; featured = null; }
+			if (designs || !canD4) { featured = null; }   // a My designs link wins; without Designer 4 it is ignored
 			// Designer 4: the owner key has been read, so take it out of the address bar (analytics
 			// and screenshots never record it). The store keeps the pair for a reload in this tab.
-			if (designs && designsKey) {
+			// A featured door's id comes out too, so a reload brings back the visitor's own edited door
+			// (their draft) rather than the original.
+			if ((designs && designsKey) || featured) {
 				try {
 					var clean = new URL(window.location.href);
-					clean.searchParams['delete']('k');
+					clean.searchParams['delete'](featured ? 'featured' : 'k');
 					window.history.replaceState(window.history.state, '', clean.pathname + clean.search + clean.hash);
 				} catch (e) { /* older browsers keep the address as it is */ }
 			}
@@ -91,7 +96,7 @@
 					var d4 = new window.HD_DD_Designer4App(root, cv, rm, res[2], { api: api, funnel: funnel, experiment: assignment, doorType: doorType, flow: flow });
 					// A bare ?design= link opens the door as a copy: nothing is saved under its token.
 					// Otherwise the door this browser was part-way through comes back (d4-draft.js), else the start.
-					if (designs) { d4.loadDesigns(designs, designsKey); } else if (saved) { d4.loadCopy(saved); } else if (!(d4.resume && d4.resume())) { d4.render(); }
+					if (designs) { d4.loadDesigns(designs, designsKey); } else if (featured) { d4.loadFeatured(featured); } else if (saved) { d4.loadCopy(saved); } else if (!(d4.resume && d4.resume())) { d4.render(); }
 				} else if (flow === 'designer3') {
 					var d3 = new window.HD_DD_Designer3App(root, cv, rm, res[2], { api: api, funnel: funnel, experiment: assignment, doorType: doorType, flow: flow });
 					if (saved) { d3.loadSaved(saved); } else { d3.render(); }
@@ -105,7 +110,9 @@
 				}
 				// Everyone who gets a designer on screen, so the dashboard can show who never
 				// starts. A return link is someone coming back, not a new arrival.
-				if (!saved && !(designs && flow === 'designer4')) { funnel.step('opened'); }
+				// A featured link is told apart in the funnel by its choice.
+				if (featured && flow === 'designer4') { funnel.step('opened', 'featured'); }
+				else if (!saved && !(designs && flow === 'designer4')) { funnel.step('opened'); }
 			}
 
 			// The normal route: forced flow, else the A/B arm, else the site default.
@@ -135,6 +142,8 @@
 
 			// A "my designs" link opens Designer 4 whatever the A/B assignment, and needs no lookup.
 			if (designs && canD4) { launch('designer4', null); return; }
+			// So does a featured door's link: never put in a test, so never exposed or converted.
+			if (featured) { launch('designer4', null); return; }
 
 			// A saved design reopens in the flow it was saved from, without a new assignment:
 			// the arm recorded when it was saved is what a later quote request converts for.

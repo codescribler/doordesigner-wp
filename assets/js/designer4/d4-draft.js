@@ -2,7 +2,8 @@
 // The door a visitor is part-way through, kept in this browser (localStorage, hd_dd_d4_draft) so a
 // reload, a dropped tab or coming back later brings it back instead of starting again. Only a
 // door that is not yet a lead is kept: once the email is sent the door lives on the server and
-// the draft is cleared. Nothing here is sent anywhere.
+// the draft is cleared. Nothing here is sent anywhere. A door opened from a featured link keeps
+// {id, name} of that door (featured), so the lead still says where it started.
 //
 //   var d = HD_DD_D4Draft.create({ storage?, now? });  d.save(snapshot); d.load(); d.clear();
 //   HD_DD_D4Draft.keep(app)      store (or clear) the draft for the app's door as it is now
@@ -29,7 +30,7 @@
 		return {
 			save: function (snap) {
 				if (!snap || !snap.type || !snap.style) { return false; }
-				try { storage.setItem(KEY, JSON.stringify({ v: 1, at: now(), type: snap.type, style: snap.style, design: snap.design || {}, mine: snap.mine || {}, effort: snap.effort || null })); return true; }
+				try { storage.setItem(KEY, JSON.stringify({ v: 1, at: now(), type: snap.type, style: snap.style, design: snap.design || {}, mine: snap.mine || {}, effort: snap.effort || null, featured: snap.featured || null })); return true; }
 				catch (e) { return false; }
 			},
 			load: function () {
@@ -62,7 +63,8 @@
 		if (app.reopened || app.copy || !app.style()) { return; }
 		var mine = {};
 		Object.keys(app.mine || {}).forEach(function (h) { mine[h] = app.mine[h]; });
-		draft.save({ type: app.type(), style: app.style(), design: designOf(app), mine: mine, effort: app.effort ? app.effort.snapshot() : null });
+		var f = app.featured && app.featured.id ? { id: String(app.featured.id), name: String(app.featured.name || '') } : null;
+		draft.save({ type: app.type(), style: app.style(), design: designOf(app), mine: mine, effort: app.effort ? app.effort.snapshot() : null, featured: f });
 	}
 
 	function resume(app) {
@@ -82,6 +84,10 @@
 		if (!app.mine.Handle && app.leaveHandleOff) { app.leaveHandleOff(); }
 		app.freshDoor = false; app.previewDue = false;
 		if (app.effort && d.effort) { app.effort.restore(d.effort); }
+		// Started from a featured door (d4-featured.js): still tagged, so the lead says which.
+		var f = d.featured;
+		app.featured = (f && typeof f.id === 'string' && f.id) ? { id: f.id, name: String(f.name || '') } : null;
+		app.featuredFresh = false;
 		app.resumed = true;
 		app.go('door');
 		return true;

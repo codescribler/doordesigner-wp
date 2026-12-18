@@ -3,7 +3,7 @@ var assert = require('assert');
 var fs = require('fs');
 var path = require('path');
 var boot = fs.readFileSync(path.join(__dirname, '..', '..', 'assets/js/boot.js'), 'utf8');
-['\'door-designer-v5\'', 'F.ORDER_V5', 'canRunDesigner4(window, rm)', 'HD_DD_Designer4App', 'loadDesigns(', 'loadSaved(', 'd4.loadCopy(saved)', 'Designer 4 unavailable, showing Classic'].forEach(function (s) {
+['\'door-designer-v5\'', 'F.ORDER_V5', 'canRunDesigner4(window, rm)', 'HD_DD_Designer4App', 'loadDesigns(', 'loadSaved(', 'd4.loadCopy(saved)', 'd4.loadFeatured(featured)', "funnel.step('opened', 'featured')", 'Designer 4 unavailable, showing Classic'].forEach(function (s) {
   assert.ok(boot.indexOf(s) !== -1, 'boot.js contains ' + s);
 });
 
@@ -35,7 +35,7 @@ assert.strictEqual(X.canRunDesigner3(win, {}), true);
 
 // With every module loaded, the app is defined and
 // Designer 4 can run. Each module defines the global experiment.js checks for.
-var files = ['d4-handle', 'd4-doorway', 'd4-store', 'd4-ask', 'd4-callouts', 'd4-labels', 'd4-door', 'd4-sideglass', 'd4-doorway-screen', 'd4-steps', 'd4-card', 'd4-mydesigns', 'd4-saved', 'd4-app'];
+var files = ['d4-handle', 'd4-doorway', 'd4-store', 'd4-ask', 'd4-callouts', 'd4-labels', 'd4-door', 'd4-sideglass', 'd4-doorway-screen', 'd4-steps', 'd4-card', 'd4-mydesigns', 'd4-saved', 'd4-featured', 'd4-app'];
 var UMD = { 'd4-handle': 'HD_DD_D4Handle', 'd4-doorway': 'HD_DD_D4Doorway', 'd4-store': 'HD_DD_D4Store', 'd4-ask': 'HD_DD_D4Ask', 'd4-callouts': 'HD_DD_D4Callouts' };
 global.window = { HD_DD_Preview: {}, HD_DD_Designer3App: function () {}, HD_DD_D3AfterSave: {}, HD_DD_D3Save: {}, HD_DD_D3Toolbox: {}, HD_DD_D3FrameStep: {} };
 files.forEach(function (f) {
@@ -53,6 +53,8 @@ assert.strictEqual(typeof global.window.HD_DD_D4DoorwayScreen.render, 'function'
 assert.strictEqual(typeof global.window.HD_DD_D4Card.render, 'function', 'd4-card defines the card');
 assert.strictEqual(typeof global.window.HD_DD_D4MyDesigns.render, 'function', 'd4-mydesigns defines the My designs page');
 assert.strictEqual(typeof global.window.HD_DD_D4Saved.loadSaved, 'function', 'd4-saved opens a stored door');
+assert.strictEqual(typeof global.window.HD_DD_D4Featured.load, 'function', 'd4-featured opens a featured door');
+assert.strictEqual(typeof global.window.HD_DD_Designer4App.prototype.loadFeatured, 'function', 'the app has the loadFeatured entry point');
 assert.strictEqual(typeof global.window.HD_DD_Designer4App, 'function', 'd4-app defines the app');
 assert.strictEqual(X.canRunDesigner4(global.window, {}), true, 'every Designer 4 global defined: it can run');
 D4.forEach(function (k) {

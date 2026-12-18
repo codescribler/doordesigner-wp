@@ -183,6 +183,9 @@ class HD_DD_Assets {
 			'pluginUrl'      => HD_DD_URL,
 			// Designer 4's style screen: the styles to show first, per door type (class-hd-d4-popular.php).
 			'popularStyles'  => HD_DD_D4_Popular::front_config(),
+			// Featured doors (class-hd-d4-featured.php): only an admin sees Designer 4's "Save as a
+			// featured door" box. The server checks the capability again on every save.
+			'featured'       => array( 'canMake' => current_user_can( 'manage_options' ) ),
 		);
 		// Designer 3's pre-picked furniture per style (assets/js/designer3/d3-defaults.js).
 		$d3 = $this->designer3_defaults();
@@ -246,11 +249,13 @@ class HD_DD_Assets {
 			'd4effort'        => 'd4-effort.js',
 			'd4history'       => 'd4-history.js',
 			'd4extras'        => 'd4-extras.js',
+			'd4featured'      => 'd4-featured.js',
 		);
 		// The modules that save go through the shared save client and sync (assets/js/save/).
 		$saves = array(
 			'd4store'         => array( 'saveclient' ),
 			'd4ask'           => array( 'saveclient', 'savesync' ),
+			'd4featured'      => array( 'saveclient', 'enquiry' ),
 			'd4doorwayscreen' => array( 'savesync' ),
 		);
 		foreach ( $mod as $key => $file ) {

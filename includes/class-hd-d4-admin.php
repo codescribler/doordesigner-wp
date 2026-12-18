@@ -38,10 +38,9 @@ class HD_DD_D4_Admin {
 		if ( '' !== $effort ) {
 			$html .= self::pill( $effort, '#eef1f6', '#2b3a55' );
 		}
-		$payload = isset( $row->payload ) ? json_decode( (string) $row->payload, true ) : null;
-		$effort  = HD_DD_D4_Effort::describe( isset( $payload['effort'] ) ? $payload['effort'] : null );
-		if ( '' !== $effort ) {
-			$html .= self::pill( $effort, '#eef1f6', '#2b3a55' );
+		if ( isset( $payload['featured']['name'] ) && is_scalar( $payload['featured']['name'] ) ) {
+			/* translators: %s: the featured door's name */
+			$html .= self::pill( sprintf( __( 'From featured door: %s', 'hd-door-designer' ), (string) $payload['featured']['name'] ), '#fdf3e1', '#6b4a12' );
 		}
 		return '<br>' . $html;
 	}

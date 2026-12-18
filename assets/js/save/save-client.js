@@ -11,9 +11,10 @@
 //   var c = HD_DD_SaveClient.create({ api, cfg?, flow?, pageUrl?, experiment?(), arrival?(), getCanvas?() });
 //   Bodies:  c.saveBody(email, design, honeypotValue)   c.updateBody(design, effort?)
 //            c.quoteBody({name, postcode, telephone})   c.callbackBody({name, telephone})
-//            c.leadBody(design, {email?, hd_hp?, effort?})
+//            c.leadBody(design, {email?, hd_hp?, effort?, featured?})
 //   Calls:   c.save(body) c.update(token, body) c.quote(token, body) c.callback(token, body) c.enquiry(body)
 //            c.lead(body) c.addDoor(body) c.changeDoor(token, body) c.removeDoor(token, body?) c.details(body) c.designs(body?)
+//            c.makeFeatured(body) c.changeFeatured(id, body)   (admins only: a featured door, not a save)
 //   Each call resolves to the api's {ok, status, body}; a throw from the api is a rejected promise.
 //   Shared: cleanEmail, validEmail, designKey, isExpired(res), honeypot(), COPY.
 (function (root, factory) {
@@ -109,6 +110,7 @@
 				var exp = experiment();
 				if (exp) { body.experiment = exp; }
 				if (f.effort) { body.effort = f.effort; }
+				if (f.featured) { body.featured = String(f.featured); }   // the featured door it started from
 				var came = arrival();   // where they first came from (funnel.js)
 				if (came) { body.arrival = came; }
 				return withPicture(body);
@@ -127,7 +129,11 @@
 			changeDoor: function (token, body) { return post(door(token), body); },
 			removeDoor: function (token, body) { return post(door(token) + '/remove', body || {}); },
 			details: function (body) { return post('d4/details', body); },
-			designs: function (body) { return post('d4/designs', body || {}); }
+			designs: function (body) { return post('d4/designs', body || {}); },
+
+			// ---- Featured doors (an admin's door under a ?featured= link; class-hd-d4-featured.php) ----
+			makeFeatured: function (body) { return post('d4/featured', body); },
+			changeFeatured: function (id, body) { return post('d4/featured/' + encodeURIComponent(id), body); }
 		};
 	}
 

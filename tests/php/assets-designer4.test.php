@@ -47,6 +47,7 @@ $files = array(
 	'd4effort'        => 'd4-effort.js',
 	'd4history'       => 'd4-history.js',
 	'd4extras'        => 'd4-extras.js',
+	'd4featured'      => 'd4-featured.js',
 	'd4app'           => 'd4-app.js',
 );
 foreach ( $files as $key => $file ) {

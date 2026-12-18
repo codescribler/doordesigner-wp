@@ -24,6 +24,7 @@ delete_option( 'hd_dd_db_version' );
 delete_option( 'hd_dd_ref_seq' );
 delete_option( 'hd_dd_experiment' );
 delete_option( 'hd_dd_experiment_history' );
+delete_option( 'hd_dd_featured_doors' );
 delete_option( 'hd_dd_experiments_db_version' );
 wp_clear_scheduled_hook( 'hd_dd_experiment_evaluate' );
 wp_clear_scheduled_hook( 'hd_dd_manager_push' );

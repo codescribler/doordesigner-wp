@@ -85,6 +85,9 @@
 		if (guide && save && save.parentNode && !isLead()) { guideEl = save.parentNode.insertBefore(el('p', 'hd-d4-guide', guide), save); }
 
 		function playing() { return !!(runner && runner.playing()); }
+		// Featured doors (d4-featured.js): the "starting from" line, and an admin's save box.
+		var Feat = W.HD_DD_D4Featured;
+		var admin = Feat && Feat.adminBox ? Feat.adminBox(app, shell) : null;
 		function hideBubble() { drop(bubbleEl); bubbleEl = null; announce.textContent = ''; setClass(shell, 'hd-d4-bubbling', false); }
 		// The bubble sits above the Handle label (CSS lifts it by its own height), kept inside the
 		// stage and the screen, its pointer at the label's middle. The label moves when the hinge
@@ -109,12 +112,14 @@
 		// Everything Designer 3's redraw doesn't know about.
 		function sync() {
 			if (banner) {
-				banner.textContent = playing() ? COPY.preview : (app.needHandle ? COPY.choose : (app.resumed ? COPY.resumed : COPY.settled));
+				var from = Feat && Feat.line ? Feat.line(app) : null;
+				banner.textContent = playing() ? COPY.preview : (app.needHandle ? COPY.choose : (from || (app.resumed ? COPY.resumed : COPY.settled)));
 				setClass(banner, 'hd-d4-banner--preview', playing());
 			}
 			setClass(shell, 'hd-d4-needhandle', !!app.needHandle);
 			setClass(shell, 'hd-d4-previewing', playing());   // the handle's ring hides so each handle shows
 			if (parts) { parts.draw(); }
+			if (admin) { admin.update(); }
 			if (!app.needHandle) { hideBubble(); clearNoHandleLine(); } else { placeBubble(); }
 			if (isLead()) {
 				drop(guideEl); guideEl = null;

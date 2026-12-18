@@ -6,7 +6,8 @@
 // time, the paint wait).
 //
 //   HD_DD_D4Ask.create({ store, cfg, known, getDesign(), getCanvas(), whenPainted?(), experiment(), arrival?(),
-//                        hasHandle(), onNoHandle(), onLead(body), nextStep?() })
+//                        hasHandle(), onNoHandle(), onLead(body), nextStep?(), featured?() })
+//   featured(): the featured door's id this door started from (d4-featured.js), sent with the lead.
 //   known: reached from My designs, so the person is already known: no email input, store.addDoor.
 //   After the lead the form gives way to one slim line (hd-d4-saved): what autosave is doing
 //   (saved / saving / failed / held for no handle) and a link on, "Next: your doorway" when
@@ -48,6 +49,7 @@
     var store = o.store;
     var client = SaveClient.create({ cfg: cfg, flow: 'designer4', pageUrl: o.pageUrl, experiment: o.experiment, arrival: o.arrival, getCanvas: o.getCanvas });
     function effort() { return o.effort ? o.effort() : null; }
+    function featured() { return o.featured ? o.featured() : null; }
     // After the lead, autosave keeps the stored door in step with the one on screen. A 409 (closed
     // or removed) is a failed save and clears nothing. With no handle the save is held (the
     // server refuses such a door); the next change after a handle pick sends it.
@@ -184,7 +186,7 @@
           if (o.onLead) { o.onLead({ ok: true, preview: true, token: null }); }
           return;
         }
-        var body = client.leadBody(o.getDesign(), input ? { email: email, hd_hp: hp.value, effort: effort() } : { effort: effort() });
+        var body = client.leadBody(o.getDesign(), input ? { email: email, hd_hp: hp.value, effort: effort(), featured: featured() } : { effort: effort(), featured: featured() });
         var key = SaveClient.designKey(o.getDesign());
         busy = true; btn.disabled = true; status.textContent = '…';
         function done(res) {

@@ -6,6 +6,7 @@
 //   HD_DD_D4Saved.loadCopy(app, token)           a bare ?design=TOKEN link: the door as a copy to
 //       look at (app.copy): no session token, no saved token, no autosave, the ordinary email box.
 //   HD_DD_D4Saved.openListed(app, token, screen) the list check loadSaved ends with.
+//   HD_DD_D4Saved.buildDesign(app, design)       build a fetched design: 'built', 'style' or 'failed'.
 (function (W) {
 	'use strict';
 
@@ -24,18 +25,22 @@
 		app.reopened = true;     // no "we've got your door" line for it (d4-doorway-screen.js)
 	}
 
+	// Build a fetched design {heading: {label, id?}} on the app. 'built', 'style' (type only) or 'failed'.
+	function buildDesign(app, saved) {
+		var t = saved && saved['Door Type'] && saved['Door Type'].label;
+		var s = saved && saved['Door Design'] && saved['Door Design'].label;
+		if (!t || !app.cv.byType[t]) { return 'failed'; }
+		app.wiz.selectType(t);
+		if (!s || !app.build(s, prefsFrom(saved))) { return 'style'; }
+		var defs = app.defaultsFor(s);
+		Object.keys(saved).forEach(function (h) { if (h !== 'Door Type' && h !== 'Door Design' && !(defs[h] != null && trim(defs[h]) === trim(saved[h].label))) { app.mine[h] = saved[h].label; } });
+		return 'built';
+	}
+
 	// Fetch the stored design and build it. Resolves 'built', 'style' (type only) or 'failed'.
 	function build(app, token) {
 		return Promise.resolve(app.api('design/' + encodeURIComponent(token), { method: 'GET' })).then(function (res) {
-			var saved = res && res.ok && res.body && res.body.design;
-			var t = saved && saved['Door Type'] && saved['Door Type'].label;
-			var s = saved && saved['Door Design'] && saved['Door Design'].label;
-			if (!t || !app.cv.byType[t]) { return 'failed'; }
-			app.wiz.selectType(t);
-			if (!s || !app.build(s, prefsFrom(saved))) { return 'style'; }
-			var defs = app.defaultsFor(s);
-			Object.keys(saved).forEach(function (h) { if (h !== 'Door Type' && h !== 'Door Design' && !(defs[h] != null && trim(defs[h]) === trim(saved[h].label))) { app.mine[h] = saved[h].label; } });
-			return 'built';
+			return buildDesign(app, res && res.ok && res.body && res.body.design);
 		});
 	}
 
@@ -92,5 +97,6 @@
 		return Promise.resolve(app.store.list()).then(open, function () { open(null); });
 	}
 
-	W.HD_DD_D4Saved = { loadSaved: loadSaved, loadCopy: loadCopy, openListed: openListed };
+	// reset, buildDesign and loading are shared with featured doors (d4-featured.js).
+	W.HD_DD_D4Saved = { loadSaved: loadSaved, loadCopy: loadCopy, openListed: openListed, reset: reset, buildDesign: buildDesign, loading: loading };
 })(typeof window !== 'undefined' ? window : this);

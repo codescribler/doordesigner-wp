@@ -40,6 +40,12 @@ final class HD_DD_Plugin {
 	/** @var HD_DD_D4 */
 	public $d4;
 
+	/** @var HD_DD_D4_Featured Featured doors: an admin's door under a ?featured= link. */
+	public $featured;
+
+	/** @var HD_DD_D4_Featured_Admin */
+	public $featured_admin;
+
 	/** @var HD_DD_Admin */
 	public $admin;
 
@@ -96,6 +102,8 @@ final class HD_DD_Plugin {
 		$this->enquiry->use_store( $this->store );
 		$this->save       = new HD_DD_Save( $this->repository, $this->enquiry, $this->store );
 		$this->d4         = new HD_DD_D4( $this->repository, $this->enquiry, $this->store );
+		$this->featured   = new HD_DD_D4_Featured( $this->d4 );
+		$this->featured_admin = new HD_DD_D4_Featured_Admin();
 		$this->admin      = new HD_DD_Admin( $this->repository );
 		$this->updater    = new HD_DD_Updater();
 		$this->failure_log = new HD_DD_Failure_Log( $this->repository );
@@ -113,6 +121,8 @@ final class HD_DD_Plugin {
 		$this->enquiry->register();
 		$this->save->register();
 		$this->d4->register();
+		$this->featured->register();
+		$this->featured_admin->register();
 		$this->admin->register();
 		$this->updater->register();
 		$this->failure_log->register();
