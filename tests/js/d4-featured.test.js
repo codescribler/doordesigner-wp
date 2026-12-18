@@ -248,6 +248,7 @@ var ID = '3f9a1c0e7b2d4a6f';
   assert.ok(link, 'the link is shown');
   assert.ok(byTag(as, 'button').some(function (x) { return x.textContent === 'Copy'; }), 'with a Copy button');
   assert.ok(byTag(as, 'button').some(function (x) { return x.textContent === 'Save changes to this featured door'; }), 'and the door just made can be changed');
+  assert.ok(byTag(as, 'button').some(function (x) { return x.textContent === 'Save as a new featured door'; }), 'or saved again as a new one');
   assert.strictEqual(adm.store.leads.length, 0, 'it is not a lead');
 
   // On a featured door's own link: "Save changes" goes to d4/featured/{id}.

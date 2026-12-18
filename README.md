@@ -473,7 +473,56 @@ on its way with no doorway, estimate sent, closed deal, a Double Door with no do
 Switches, listed at the top of the file: `?screen=designs` (My designs, as the emailed link
 opens it), `?design=tA` (a door as a copy, as a bare `?design=` link opens it), `?lead=fake` (the email really goes to the fake
 `d4/lead`), `?fail=designs,remove,open,details` (the error lines), `?slow=1` (the loading lines),
-`?motion=reduce`.
+`?motion=reduce`, `?featured=fA` / `?featured=fOff` (a featured door's link, live or turned
+off), `?admin=1` (the admin's "Save as a featured door" box).
+
+## Featured doors
+
+A featured door is a door you design in Designer 4 and save under its own link, to put under a
+studio photo on the site. Anyone who opens the link gets that exact door in Designer 4 as their
+**own** door: they can change anything, and when they enter their email it is saved in their My
+designs like any other door. Your original never changes.
+
+**Make one**
+1. Sign in to WordPress as an admin.
+2. Open the designer page with `?flow=designer4&notrack=1` (wp-admin → Door Enquiries → Featured
+   doors has a button that does this).
+3. Design the door, including a handle. Under the door screen there is a **Featured door (admins
+   only)** box. Type the name visitors will see (it defaults to the door's own name, "Ketu in
+   Anthracite Grey"; pick something customer-friendly, it appears as "You're starting from our
+   <name> door") and press **Save as a featured door**.
+4. The box shows the link, for example `https://hertfordshiredoors.co.uk/door-designer/?featured=3f9a1c0e7b2d4a6f`,
+   with a **Copy** button. Put that link under the photo.
+
+**Change one without breaking its link:** open the link yourself while signed in, change the door,
+and press **Save changes to this featured door**. The link stays the same. "Save as a new featured
+door" makes a separate one with a new link instead.
+
+**wp-admin → Door Enquiries → Featured doors** lists every featured door with its name, the door,
+the link (Copy, Open), the date it was made and On/Off. Each one can be **turned off** (its link
+then shows "Sorry, that door isn't available any more. Pick a door type to start your own." above
+the door types), turned on again, renamed, or **deleted** (asks first; its link stops working).
+
+**What a visitor gets:** Designer 4 whatever A/B arm they would have been in, never counted in a
+test (no exposure, never an A/B conversion), on the door screen with the line "You're starting from
+our <name> door. Change anything you like." The `featured` part is taken out of the address and the
+door is kept in their browser's draft, so a reload brings back their edited door, not the original.
+**Nothing is stored on the server when the link is opened**: their door is only stored when they
+send their email (`d4/lead`, or `d4/door` if this tab already knows them). That lead carries
+`featured: {id, name}` on its payload, shows a "From featured door: <name>" badge in Door
+Enquiries, and sends every email as normal. In the funnel the `opened` step goes out with the
+choice `featured`.
+
+**Under the hood:** `includes/class-hd-d4-featured.php` (the routes and the store),
+`includes/class-hd-d4-featured-admin.php` (the wp-admin list), `assets/js/designer4/d4-featured.js`
+(opening a link, the lines, the admin box). Featured doors are kept in one WordPress option,
+`hd_dd_featured_doors` (not autoloaded, at most 200), never in the enquiries table, so they stay
+out of Door Enquiries, the emails, the manager and the A/B counts. Each has a random 16-character
+id. `POST d4/featured` and `POST d4/featured/{id}` need a signed-in user with `manage_options` and
+a valid REST nonce; `GET d4/featured/{id}` is public, returns only the name and the design, answers
+404 for an unknown, turned-off or badly formed id, and counts toward the Designer 4 read limit.
+The admin box shows only when the page was built for an admin; if your site caches pages for
+signed-in users, the server still refuses anyone else.
 
 ## Tests
 
@@ -536,6 +585,7 @@ php tests/php/run.php                 # all PHP tests below, run together:
 #   save-callback, assets-designer3, assets-designer4
 #   d4-lead, d4-doors, d4-mailer, repository-d4, experiment-d4, admin-d4, follow-up-d4
 #   d4-effort-popular (design effort with the lead, the popular styles list)
+#   d4-featured (featured doors: who may make one, the public read, the lead tag, wp-admin)
 #   design-store (the shared store on its own; a made-up designer5 saving both ways)
 #   save-characterisation (every save route's replies, rows, emails, hooks and conversions,
 #     against tests/php/fixtures/save-characterisation.json)

@@ -15,6 +15,8 @@
  *   6. My designs: head, cards, tag, doorway prompt, remove, closed, new card, prompts
  *   7. Wider screens
  *   8. Motion (+ reduced motion)
+ *   9. Phone review
+ *  10. Featured doors: the not-available line, the admin box
  */
 
 /* 1. Tokens, focus, tap targets ----------------------------------------------------- */
@@ -388,3 +390,44 @@
   .hd-d4 .hd-d3-grid--styles .hd-d3-card { transition: none; }
   .hd-d4-styles .hd-d3-grid--styles .hd-d3-card { animation: none; }
 }
+
+/* 10. Featured doors (d4-featured.js) ----------------------------------------------------------
+   The visitor's "not available" line above the door types, and the admin-only box under the door
+   screen (only drawn when HD_DD_CONFIG.featured.canMake). The "starting from" line is the banner. */
+.hd-d4 .hd-d4-featured-gone {
+  margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--d4-warm-line);
+  background: var(--d4-warm); color: var(--d4-warm-ink); font-weight: 600; font-size: .92rem; line-height: 1.4;
+}
+.hd-d4 .hd-d4-featured {
+  max-width: 560px; margin: 18px 0 8px; padding: 14px 16px 16px;
+  border: 1px dashed var(--d4-input-line); border-radius: 12px; background: #fafafa; color: var(--d4-ink);
+}
+.hd-d4 .hd-d4-featured__title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 700; font-size: 1rem; }
+.hd-d4 .hd-d4-featured__tag {
+  padding: 1px 8px; border-radius: 99px; background: #eef1f6; color: #2b3a55;
+  font-size: .72rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+}
+.hd-d4 .hd-d4-featured__help { margin: 0 0 12px; font-size: .85rem; line-height: 1.45; color: var(--d4-muted); }
+.hd-d4 .hd-d4-featured__label { display: block; margin: 0 0 10px; font-size: .85rem; font-weight: 600; }
+.hd-d4 .hd-d4-featured__input,
+.hd-d4 .hd-d4-featured__url {
+  display: block; width: 100%; height: 44px; margin-top: 4px; padding: 0 12px; box-sizing: border-box;
+  border: 1px solid var(--d4-input-line); border-radius: 8px; background: #fff; color: var(--d4-ink); font: inherit; font-size: 16px;
+}
+.hd-d4 .hd-d4-featured__url { margin: 0; font-size: .88rem; }
+.hd-d4 .hd-d4-featured__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hd-d4 .hd-d4-featured__btn,
+.hd-d4 .hd-d4-featured__copy {
+  min-height: 44px; padding: 8px 16px; border: 1px solid var(--d3-accent); border-radius: 8px;
+  background: #fff; color: var(--d3-accent); font: inherit; font-weight: 700; line-height: 1.25; cursor: pointer;
+}
+.hd-d4 .hd-d4-featured__btn--main { background: var(--d3-accent); color: #fff; }
+.hd-d4 .hd-d4-featured__hint:empty,
+.hd-d4 .hd-d4-featured__error:empty,
+.hd-d4 .hd-d4-featured__status:empty { display: none; }
+.hd-d4 .hd-d4-featured__hint { margin: 8px 0 0; font-size: .88rem; font-weight: 600; color: var(--d4-warm-strong); }
+.hd-d4 .hd-d4-featured__error { margin: 8px 0 0; font-size: .88rem; font-weight: 600; color: var(--d4-danger); }
+.hd-d4 .hd-d4-featured__status { margin: 12px 0 6px; font-size: .88rem; font-weight: 600; color: var(--d3-accent); }
+.hd-d4 .hd-d4-featured__link { display: flex; gap: 8px; align-items: center; }
+.hd-d4 .hd-d4-featured__link .hd-d4-featured__url { flex: 1 1 auto; min-width: 0; }
+.hd-d4 .hd-d4-featured__copy { flex: 0 0 auto; }

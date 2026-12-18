@@ -23,6 +23,7 @@
 		help: 'Save this door under its own link, to put under a photo. Visitors get a copy to change; this door stays as it is.',
 		name: 'Name visitors see',
 		make: 'Save as a featured door',
+		makeNew: 'Save as a new featured door',
 		change: 'Save changes to this featured door',
 		needHandle: 'This door needs a handle first.',
 		made: 'Saved. Share this link:',
@@ -125,7 +126,7 @@
 			var acts = el('div', 'hd-d4-featured__actions');
 			var t = target();
 			if (t) { acts.appendChild(button('hd-d4-featured__btn hd-d4-featured__btn--main', COPY.change, function () { send(t); })); }
-			acts.appendChild(button('hd-d4-featured__btn' + (t ? '' : ' hd-d4-featured__btn--main'), COPY.make, function () { send(null); }));
+			acts.appendChild(button('hd-d4-featured__btn' + (t ? '' : ' hd-d4-featured__btn--main'), t ? COPY.makeNew : COPY.make, function () { send(null); }));
 			box.appendChild(acts);
 			hint = el('p', 'hd-d4-featured__hint');
 			error = el('p', 'hd-d4-featured__error');
@@ -182,8 +183,7 @@
 		}
 
 		draw();
-		var side = shell.querySelector ? shell.querySelector('.hd-d3-side') : null;
-		(side || shell).appendChild(box);
+		shell.appendChild(box);   // under the whole door screen: it never covers the door or the options
 		return { update: update };
 	}
 

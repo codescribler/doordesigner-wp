@@ -1,13 +1,16 @@
 // tools/d4-fake-api.js — harness only (tools/d4-test.html), never loaded by the plugin.
 // Answers the Designer 4 REST calls from memory, shaped like includes/ d4 routes reply, so every
 // screen and state can be reached without WordPress:
-//   d4/lead, d4/door, d4/door/{token}, d4/door/{token}/remove, d4/details, d4/designs, design/{token}
+//   d4/lead, d4/door, d4/door/{token}, d4/door/{token}/remove, d4/details, d4/designs, design/{token},
+//   d4/featured (make), d4/featured/{id} (GET to open, POST to change)
 // Starts with four doors: tA waiting for a price with no doorway answered, tB "Estimate sent" with
 // a doorway, tC on a closed deal, tD a Double Door (no side or top lights: doorway false, so its
 // card asks nothing about the doorway). The designs reply says the postcode is missing and older: true.
+// Featured doors: fA is live ("Studio Abbott", Abbott in Chartwell Green with a lever handle), fOff
+// is turned off (404, like an unknown id).
 //
 //   HD_DD_D4FakeApi.create(URLSearchParams) -> api(path, opts) -> Promise<{ ok, status, body }>
-//   ?fail=designs,remove,open,details,update makes those calls fail; ?slow=1 answers after 1.5s.
+//   ?fail=designs,remove,open,details,update,featured makes those calls fail; ?slow=1 answers after 1.5s.
 (function (W) {
   'use strict';
 
@@ -50,6 +53,10 @@
       ]
     };
     st.doors.forEach(function (d, i) { d.reference = 'HD-2026-0000' + (80 + i); });
+    st.featured = {
+      fA: { name: 'Studio Abbott', on: true, design: design('Abbott', 'Chartwell Green') },
+      fOff: { name: 'Old door', on: false, design: design('Alto', 'Claystone') }
+    };
     W.__api = [];
 
     function find(t) { return st.doors.filter(function (d) { return d.token === t; })[0] || null; }
@@ -86,8 +93,23 @@
       return reply(200, { ok: true });
     }
 
-    function answer(path, body) {
+    function featured(path, method, body) {
+      var m = /^d4\/featured(?:\/([^/]+))?$/.exec(path), id = m && m[1] ? decodeURIComponent(m[1]) : '';
+      if (method === 'GET') {
+        var f = !failing('featured') && st.featured[id];
+        return f && f.on ? reply(200, { ok: true, name: f.name, design: JSON.parse(JSON.stringify(f.design)) }) : reply(404, { code: 'hd_dd_featured_not_found', message: 'Sorry, that door isn\'t available any more.' });
+      }
+      if (failing('featured')) { return reply(403, { code: 'hd_dd_forbidden', message: 'Only a signed-in admin can save featured doors.' }); }
+      if (id && !st.featured[id]) { return reply(404, { code: 'hd_dd_featured_not_found', message: 'Sorry, that door isn\'t available any more.' }); }
+      if (!id) { id = 'f' + (++seq); }
+      st.featured[id] = { name: body.name || nameOf(body.design || {}), on: true, design: body.design || {} };
+      var url = new URL(W.location.href); url.search = '?featured=' + id; url.hash = '';
+      return reply(200, { ok: true, id: id, url: url.href, name: st.featured[id].name });
+    }
+
+    function answer(path, body, method) {
       var m;
+      if (/^d4\/featured/.test(path)) { return featured(path, method, body); }
       if (path === 'd4/lead' || path === 'd4/door') { return addDoor(body); }
       if (path === 'd4/designs') {
         if (failing('designs')) { return reply(500, { ok: false }); }
@@ -111,7 +133,7 @@
     return function api(path, opts) {
       var body = {};
       try { body = opts && opts.body ? JSON.parse(opts.body) : {}; } catch (e) { body = {}; }
-      var res = answer(String(path), body);
+      var res = answer(String(path), body, (opts && opts.method) || 'GET');
       W.__api.push({ path: path, method: (opts && opts.method) || 'GET', body: body, status: res.status });
       console.log('[fake api]', (opts && opts.method) || 'GET', path, res.status);
       return new Promise(function (done) { setTimeout(function () { done(res); }, delay); });

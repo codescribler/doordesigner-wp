@@ -33,6 +33,11 @@
     ?motion=reduce    tell the app reduced motion is on (no handle preview) and switch off every
                       CSS animation on the page; the real check is the OS / devtools setting
     ?fresh=1          ignore the door kept in this browser (d4-draft.js) and start from the first screen
+    ?featured=fA      open a featured door's link, as boot.js does (loadFeatured): the door is the
+                      visitor's own, and featured= is taken out of the address so a reload brings
+                      back their edited door. fOff (turned off) or any other id shows the
+                      "not available" line above the door types
+    ?admin=1          be a signed-in admin: the "Save as a featured door" box shows under the door
     ?base=live        load door images through the live site's image cache instead of Endurance's host
 -->
 <link rel="stylesheet" href="../assets/css/hd-door-designer.css">
@@ -62,6 +67,7 @@
       i18n: {}
     };
     if (q.get('lead') === 'fake') { window.HD_DD_CONFIG.restUrl = '/fake-rest/'; }
+    window.HD_DD_CONFIG.featured = { canMake: q.get('admin') === '1' };
     if (q.get('motion') === 'reduce') {
       var s = document.createElement('style');
       s.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }';
@@ -78,6 +84,9 @@
   <a href="d4-test.html?design=tA">Door tA as a copy</a>
   <a href="d4-test.html?lead=fake">With fake lead</a>
   <a href="d4-test.html?screen=designs&amp;fail=designs">Designs fail</a>
+  <a href="d4-test.html?featured=fA&amp;lead=fake">Featured door fA</a>
+  <a href="d4-test.html?featured=fOff">Featured door turned off</a>
+  <a href="d4-test.html?admin=1&amp;lead=fake">As an admin</a>
 </div>
 <div id="mount">Loading…</div>
 <div id="harness-status"></div>
@@ -126,6 +135,7 @@
 <script src="../assets/js/designer4/d4-effort.js"></script>
 <script src="../assets/js/designer4/d4-history.js"></script>
 <script src="../assets/js/designer4/d4-extras.js"></script>
+<script src="../assets/js/designer4/d4-featured.js"></script>
 <script src="../assets/js/designer4/d4-app.js"></script>
 <script src="harness-data.js"></script>
 <script src="d4-fake-api.js"></script>
@@ -156,6 +166,13 @@
     window.d4App = app;
     if (q.get('screen') === 'designs') { app.loadDesigns('tA', 'harness-key'); }
     else if (q.get('design')) { app.loadCopy(q.get('design')); }
+    else if (q.get('featured')) {
+      // As boot.js: featured= comes out of the address, so a reload resumes the visitor's draft.
+      var clean = new URL(location.href); clean.searchParams['delete']('featured');
+      history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
+      app.loadFeatured(q.get('featured'));
+      app.funnel.step('opened', 'featured');
+    }
     else { if (q.get('fresh') === '1' || !app.resume()) { app.render(); } app.funnel.step('opened'); }
   }).catch(function (e) { mount.textContent = 'Failed to load data — serve the plugin folder over http. ' + e; });
 })();
