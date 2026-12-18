@@ -64,13 +64,18 @@ the live designer's own client-side state, not hand-built.
 **To (re)generate it:**
 1. Log in to the Endurance trade portal and open the Door Designer (`Default.aspx`).
 2. Open the browser console (F12 → Console).
-3. Paste the whole of [`tools/endurance-catalogue-extractor.js`](tools/endurance-catalogue-extractor.js).
+3. Paste the whole of [`tools/endurance-catalogue-extractor.js`](tools/endurance-catalogue-extractor.js),
+   then [`tools/extractor-collections.js`](tools/extractor-collections.js).
 4. Run:
    ```js
-   await EXT.captureAllTypes();   // walks all 4 door types + per-style glazing
-   EXT.download();                // saves endurance-catalogue-full.json
+   await EXTC.captureAll();   // every collection of all 4 types, with each style's full slab (~15 min)
+   EXTC.download();           // saves endurance-catalogue-full.json
    ```
-5. Put the downloaded file at `data/endurance-catalogue-full.json`.
+
+Since December 2026 Endurance list styles one **Door Collection** at a time (Classic,
+Country, Urban) and Avantal is a collection of the **Single Door**, not a door type.
+`EXTC` walks every collection and merges them back into the plugin's four types. (The
+older `EXT.captureAllTypes()` alone now captures one collection per type and no Avantal.)
 
 It only mutates the in-progress design — it never saves or requests a quote. Don't
 click Quote/Order while it runs.
@@ -78,14 +83,19 @@ click Quote/Order while it runs.
 ### Catalogue drift / sync
 
 Endurance change options over time. To sync:
-1. Re-run the extractor and replace `data/endurance-catalogue-full.json`.
-2. Rebuild the preview layer model: `node tools/build-render-model.js` → writes
-   `data/render-model.json` (run with `--test` to print a sample assembly).
-3. Re-mirror any new image assets: `node tools/mirror-images.js` → downloads all
-   captured image URLs to `assets/img/endurance/` (requires network access to Endurance).
+1. `node tools/diff-capture.js data/endurance-catalogue-full.json <download>` — what changed.
+2. `node tools/ingest-capture.js <download>` — puts it in place. A renamed option keeps
+   the catalogue's existing label (saved designs use it) and is printed for you to decide.
+3. Rebuild: `node tools/build-render-model.js` (writes `data/render-model.json` and
+   `data/image-manifest.json`; `--test` prints a sample assembly), then
+   `node tools/build-categories.js`.
+4. Re-mirror the images: `node tools/mirror-images.js` downloads every manifest image to
+   `assets/img/endurance/`; `node tools/mirror-images.js --check` confirms none is missing.
+5. `node tools/check-saved-options.js` — lists any option saved designs use that has gone.
+6. On the live site, **Settings → Clear cached preview images**, so the site fetches the
+   new pictures (it keeps each image it has fetched).
 
-A diff of the old vs new capture shows what changed. Logic never needs editing for
-content changes — the data is fully decoupled.
+Logic never needs editing for content changes — the data is fully decoupled.
 
 ### Data shape
 
