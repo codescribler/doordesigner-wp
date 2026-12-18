@@ -124,6 +124,7 @@
       // The designer can reset itself to its default door mid-walk; a capture taken after that
       // would mix two types, so stop and say so.
       var now = field('Door Type').CurrentOption + ' / ' + field('Door Collection').CurrentOption;
+      if (job().IsOpenedQuote) { throw new Error('[EXTC] a saved quote was opened in this login while capturing ' + key + ' — stopped'); }
       if (now !== spec.type + ' / ' + spec.collections[c]) { throw new Error('[EXTC] the designer switched to ' + now + ' while capturing ' + key); }
       parts.push({ collection: spec.collections[c], node: node });
       console.log('[EXTC] ' + key + ' / ' + spec.collections[c] + ': ' + node.fields['Door Design'].choices.length + ' styles');
