@@ -50,12 +50,12 @@
 		var type = app.type(), RM = W.HD_DD_RenderModel, base = app.assetBase(), T = app.model && app.model.types && app.model.types[type];
 		if (!RM || !base || !T) { return null; }
 		var dd = { 'Door Type': { label: type }, 'Door Design': { label: label }, 'Door Colour (External)': { label: T.baselineColour } };
-		var raw = RM.assemble(app.model, type, dd), maxX = 0, maxY = 0;
+		var raw = RM.tileLayers(RM.assemble(app.model, type, dd)), maxX = 0, maxY = 0;
 		if (app.plainStyleTiles) { raw = raw.filter(function (l) { return !/^Handles/.test(l.slot || ''); }); }
 		var layers = raw.map(function (l) {
 			maxX = Math.max(maxX, (l.cx || 0) + (l.w || 0) / 2);
 			maxY = Math.max(maxY, (l.cy || 0) + (l.h || 0) / 2);
-			return { url: l.url.replace(/(DoorCassettes\/[^/]+\/Thumbnails\/)[^/]+(\.png)/, '$1NoGlass$2'), cx: l.cx, cy: l.cy, w: l.w, h: l.h, flipH: !!l.flipH };
+			return { url: l.url, cx: l.cx, cy: l.cy, w: l.w, h: l.h, flipH: !!l.flipH };
 		});
 		return layers.length ? { layers: layers, base: base, stage: { width: Math.ceil(maxX) || 294, height: Math.ceil(maxY) || 318 } } : null;
 	}

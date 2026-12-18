@@ -303,5 +303,26 @@
 		return layers;
 	}
 
-	return { assemble: assemble, slotOf: slotOf, shouldFlip: shouldFlip, furnitureColourInfo: furnitureColourInfo };
+	// A style tile's layers, drawn as Endurance's own style picker draws them: each aperture's
+	// inner cassette becomes the grey "no glass" picture, and its surround keeps its colour. Avantal's
+	// cassette colour lives only in that surround, so it must stay. Returns copies.
+	function tileLayers(layers) {
+		var NOGLASS = /(DoorCassettes\/[^/]+\/Thumbnails\/)[^/]+(\.png)/;
+		var inner = {};
+		(layers || []).forEach(function (l, i) {
+			if (l.slot !== 'DoorCassettes') { return; }
+			var k = Math.round(l.cx * 10) + ',' + Math.round(l.cy * 10);
+			if (inner[k] == null || l.w * l.h < layers[inner[k]].w * layers[inner[k]].h) { inner[k] = i; }
+		});
+		var isInner = {};
+		Object.keys(inner).forEach(function (k) { isInner[inner[k]] = true; });
+		return (layers || []).map(function (l, i) {
+			var c = {};
+			for (var p in l) { if (Object.prototype.hasOwnProperty.call(l, p)) { c[p] = l[p]; } }
+			if (isInner[i]) { c.url = String(l.url).replace(NOGLASS, '$1NoGlass$2'); }
+			return c;
+		});
+	}
+
+	return { assemble: assemble, slotOf: slotOf, shouldFlip: shouldFlip, furnitureColourInfo: furnitureColourInfo, tileLayers: tileLayers };
 }));
