@@ -5576,6 +5576,24 @@
                 "excludeDouble": false
               }
             ]
+          },
+          {
+            "label": "Pebble Grey",
+            "id": 33,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 2/Thumbnails/Pebble Grey.jpg?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 162.3,
+                "w": 138.150009,
+                "h": 307.5,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": false
+              }
+            ]
           }
         ]
       },
@@ -6903,6 +6921,24 @@
                 "w": 37.5,
                 "h": 30.0000019,
                 "rotation": 90,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": false
+              }
+            ]
+          },
+          {
+            "label": "Pebble Grey",
+            "id": 33,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 2/Thumbnails/Pebble Grey.jpg?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 162.3,
+                "w": 138.150009,
+                "h": 307.5,
+                "rotation": 0,
                 "flipH": false,
                 "leftSlab": true,
                 "excludeDouble": false
@@ -44663,6 +44699,24 @@
                 "excludeDouble": false
               }
             ]
+          },
+          {
+            "label": "Pebble Grey",
+            "id": 33,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 2/Thumbnails/Pebble Grey.jpg?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 162.3,
+                "w": 138.150009,
+                "h": 307.5,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": false
+              }
+            ]
           }
         ]
       },
@@ -45995,6 +46049,24 @@
                 "excludeDouble": false
               }
             ]
+          },
+          {
+            "label": "Pebble Grey",
+            "id": 33,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 2/Thumbnails/Pebble Grey.jpg?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 162.3,
+                "w": 138.150009,
+                "h": 307.5,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": false
+              }
+            ]
           }
         ]
       },
@@ -46409,6 +46481,60 @@
                 "urlRight": "",
                 "cx": 77.625,
                 "cy": 138.75,
+                "w": 49.5000038,
+                "h": 14.4000006,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Premium Satin Brass Letterplate",
+            "id": 38,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/PremiumLplateSatinBrass.png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 182.25,
+                "w": 49.5000038,
+                "h": 16.5,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Premium Stainless Steel Letterplate",
+            "id": 35,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/PremiumLetterplate.png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 182.25,
+                "w": 49.5000038,
+                "h": 14.4000006,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Stainless Steel Letterplate",
+            "id": 36,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/LetterplateERA.png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 182.25,
                 "w": 49.5000038,
                 "h": 14.4000006,
                 "rotation": 0,
@@ -74501,6 +74627,24 @@
                 "excludeDouble": false
               }
             ]
+          },
+          {
+            "label": "Pebble Grey",
+            "id": 33,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 2/Thumbnails/Pebble Grey.jpg?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 162.3,
+                "w": 138.150009,
+                "h": 307.5,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": false
+              }
+            ]
           }
         ]
       },
@@ -75508,6 +75652,60 @@
                 "urlRight": "",
                 "cx": 77.625,
                 "cy": 183,
+                "w": 49.5000038,
+                "h": 14.4000006,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Premium Satin Brass Letterplate",
+            "id": 38,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/PremiumLplateSatinBrass.png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 276.75,
+                "w": 49.5000038,
+                "h": 16.5,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Premium Stainless Steel Letterplate",
+            "id": 35,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/PremiumLetterplate.png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 276.75,
+                "w": 49.5000038,
+                "h": 14.4000006,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Stainless Steel Letterplate",
+            "id": 36,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/LetterplateERA.png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 276.75,
                 "w": 49.5000038,
                 "h": 14.4000006,
                 "rotation": 0,
@@ -78279,6 +78477,10 @@
         {
           "label": "Virtue",
           "id": 2338
+        },
+        {
+          "label": "Vector",
+          "id": 6016
         }
       ],
       "Grasmoor Stable": [],
@@ -78840,6 +79042,22 @@
         {
           "label": "Virtue",
           "id": 2402
+        },
+        {
+          "label": "Clara",
+          "id": 8284
+        },
+        {
+          "label": "Geo",
+          "id": 8285
+        },
+        {
+          "label": "Nova",
+          "id": 8283
+        },
+        {
+          "label": "Vector",
+          "id": 6035
         }
       ],
       "Lomond Stable": [
@@ -78902,6 +79120,10 @@
         {
           "label": "Unglazed",
           "id": 2944
+        },
+        {
+          "label": "Vector",
+          "id": 6037
         }
       ],
       "Malvern Stable": [
@@ -79650,6 +79872,10 @@
         {
           "label": "Virtue",
           "id": 3829
+        },
+        {
+          "label": "Harmony",
+          "id": 8286
         }
       ],
       "Sanford Georgian Stable": [
@@ -80288,6 +80514,10 @@
         {
           "label": "Virtue",
           "id": 2498
+        },
+        {
+          "label": "Vector",
+          "id": 6065
         }
       ]
     },
@@ -90127,6 +90357,36 @@
             ],
             "label": "Signal Grey (Smooth)",
             "id": 26
+          },
+          {
+            "label": "Anthracite Grey (Smooth)",
+            "id": 25,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/DoorBlanks/Avantal/Thumbnails/Anthracite Grey (Smooth).jpg?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.55,
+                "cy": 162.3,
+                "w": 138,
+                "h": 307.5,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": false
+              },
+              {
+                "url": "Assets/CompositeDoors/Images/DoorCassettes/K2 Avantal (Anthracite Grey)/Thumbnails/Anthracite Grey (Smooth).png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.55,
+                "cy": 113.55,
+                "w": 37.5,
+                "h": 144.75,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": false
+              }
+            ]
           }
         ]
       },
@@ -90871,6 +91131,60 @@
             "delta": [
               {
                 "url": "Assets/CompositeDoors/Images/Letterplates/LetterplateArchPew.png?ver=9.28.26",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 194.250015,
+                "w": 49.5000038,
+                "h": 14.4000006,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Premium Satin Brass Letterplate",
+            "id": 38,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/PremiumLplateSatinBrass.png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 194.250015,
+                "w": 49.5000038,
+                "h": 16.5,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Premium Stainless Steel Letterplate",
+            "id": 35,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/PremiumLetterplate.png?ver=8.28.27",
+                "urlRight": "",
+                "cx": 77.625,
+                "cy": 194.250015,
+                "w": 49.5000038,
+                "h": 14.4000006,
+                "rotation": 0,
+                "flipH": false,
+                "leftSlab": true,
+                "excludeDouble": true
+              }
+            ]
+          },
+          {
+            "label": "Stainless Steel Letterplate",
+            "id": 36,
+            "delta": [
+              {
+                "url": "Assets/CompositeDoors/Images/Letterplates/LetterplateERA.png?ver=8.28.27",
                 "urlRight": "",
                 "cx": 77.625,
                 "cy": 194.250015,
@@ -94560,7 +94874,7 @@
     "Assets/CompositeDoors/Images/DoorBlanks/3 Panel Mould/Thumbnails/White.jpg?ver=9.28.26",
     "Assets/CompositeDoors/Images/DoorBlanks/Avantal/Thumbnails/AnTeak (with tick).jpg",
     "Assets/CompositeDoors/Images/DoorBlanks/Avantal/Thumbnails/AnTeak (with tick).jpg?ver=9.28.26",
-    "Assets/CompositeDoors/Images/DoorBlanks/Avantal/Thumbnails/Anthracite Grey (Smooth).jpg?ver=9.28.26",
+    "Assets/CompositeDoors/Images/DoorBlanks/Avantal/Thumbnails/Anthracite Grey (Smooth).jpg?ver=8.28.27",
     "Assets/CompositeDoors/Images/DoorBlanks/Avantal/Thumbnails/BlackUlti-Matt (Smooth).jpg?ver=9.28.26",
     "Assets/CompositeDoors/Images/DoorBlanks/Avantal/Thumbnails/Rustic Cherry (with tick).jpg?ver=9.28.26",
     "Assets/CompositeDoors/Images/DoorBlanks/Avantal/Thumbnails/Signal Grey (Smooth).jpg?ver=9.28.26",
@@ -94592,6 +94906,7 @@
     "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 11 Flipped/Thumbnails/White.jpg?ver=9.28.26",
     "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 12/Thumbnails/White.jpg",
     "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 12/Thumbnails/White.jpg?ver=9.28.26",
+    "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 2/Thumbnails/Pebble Grey.jpg?ver=8.28.27",
     "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 2/Thumbnails/White.jpg",
     "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 2/Thumbnails/White.jpg?ver=9.28.26",
     "Assets/CompositeDoors/Images/DoorBlanks/Door Mould 3/Thumbnails/White.jpg",
@@ -94714,7 +95029,7 @@
     "Assets/CompositeDoors/Images/DoorCassettes/K15/Thumbnails/White.png?ver=9.28.26",
     "Assets/CompositeDoors/Images/DoorCassettes/K2 Avantal (Anthracite Grey)/Thumbnails/AnTeak (with tick).png",
     "Assets/CompositeDoors/Images/DoorCassettes/K2 Avantal (Anthracite Grey)/Thumbnails/AnTeak (with tick).png?ver=9.28.26",
-    "Assets/CompositeDoors/Images/DoorCassettes/K2 Avantal (Anthracite Grey)/Thumbnails/Anthracite Grey (Smooth).png?ver=9.28.26",
+    "Assets/CompositeDoors/Images/DoorCassettes/K2 Avantal (Anthracite Grey)/Thumbnails/Anthracite Grey (Smooth).png?ver=8.28.27",
     "Assets/CompositeDoors/Images/DoorCassettes/K2 Avantal (Anthracite Grey)/Thumbnails/BlackUlti-Matt (Smooth).png?ver=9.28.26",
     "Assets/CompositeDoors/Images/DoorCassettes/K2 Avantal (Anthracite Grey)/Thumbnails/NoGlass.png",
     "Assets/CompositeDoors/Images/DoorCassettes/K2 Avantal (Anthracite Grey)/Thumbnails/NoGlass.png?ver=9.28.26",
@@ -94997,14 +95312,17 @@
     "Assets/CompositeDoors/Images/Letterplates/LetterplateArchForge.png?ver=9.28.26",
     "Assets/CompositeDoors/Images/Letterplates/LetterplateArchPew.png?ver=9.28.26",
     "Assets/CompositeDoors/Images/Letterplates/LetterplateChrome.png?ver=9.28.26",
+    "Assets/CompositeDoors/Images/Letterplates/LetterplateERA.png?ver=8.28.27",
     "Assets/CompositeDoors/Images/Letterplates/LetterplateERA.png?ver=9.28.26",
     "Assets/CompositeDoors/Images/Letterplates/LetterplateHeriChrome.png?ver=9.28.26",
+    "Assets/CompositeDoors/Images/Letterplates/PremiumLetterplate.png?ver=8.28.27",
     "Assets/CompositeDoors/Images/Letterplates/PremiumLetterplate.png?ver=9.28.26",
+    "Assets/CompositeDoors/Images/Letterplates/PremiumLplateSatinBrass.png?ver=8.28.27",
     "Assets/CompositeDoors/Images/Letterplates/PremiumLplateSatinBrass.png?ver=9.28.26",
     "Assets/CompositeDoors/Images/StableDoorCentreRails/Black.jpg",
     "Assets/CompositeDoors/Images/StableDoorCentreRails/Black.jpg?ver=9.28.26"
   ],
-  "_capturedAt": "2026-06-26T11:22:33.747Z",
+  "_capturedAt": "2026-12-18T16:31:48.955Z",
   "_schema": "v3-delta",
   "_patchedAt": "2026-09-28T13:43:54.864Z"
 }
