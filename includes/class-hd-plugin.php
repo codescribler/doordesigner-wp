@@ -31,6 +31,9 @@ final class HD_DD_Plugin {
 	/** @var HD_DD_Enquiry */
 	public $enquiry;
 
+	/** @var HD_DD_Design_Store The one place a design is written; every designer's routes share it. */
+	public $store;
+
 	/** @var HD_DD_Save */
 	public $save;
 
@@ -89,8 +92,10 @@ final class HD_DD_Plugin {
 		$this->assets      = new HD_DD_Assets( $this->catalogue );
 		$this->shortcode  = new HD_DD_Shortcode( $this->assets );
 		$this->enquiry    = new HD_DD_Enquiry( $this->repository, $this->catalogue );
-		$this->save       = new HD_DD_Save( $this->repository, $this->enquiry );
-		$this->d4         = new HD_DD_D4( $this->repository, $this->enquiry );
+		$this->store      = new HD_DD_Design_Store( $this->repository, $this->enquiry );
+		$this->enquiry->use_store( $this->store );
+		$this->save       = new HD_DD_Save( $this->repository, $this->enquiry, $this->store );
+		$this->d4         = new HD_DD_D4( $this->repository, $this->enquiry, $this->store );
 		$this->admin      = new HD_DD_Admin( $this->repository );
 		$this->updater    = new HD_DD_Updater();
 		$this->failure_log = new HD_DD_Failure_Log( $this->repository );

@@ -298,13 +298,71 @@ profile link and customer quotes (one per line: `Quote text | Name, Town`). Leav
 rating or count empty to hide the rating line; with no quotes, no quote is shown. The same
 section holds the guide price text; leave it empty to hide the line.
 
-Files: `assets/js/swipe/review-save.js` (the form), `assets/js/swipe/swipe-view.js` (the
-screen), `assets/js/trust.js` (proof), `includes/class-hd-save.php` (the three `/save`
-routes), `includes/class-hd-save-mailer.php` (the save emails),
+Files: `assets/js/swipe/review-save.js` (the form; it saves through `assets/js/save/`),
+`assets/js/swipe/swipe-view.js` (the screen), `assets/js/trust.js` (proof),
+`includes/class-hd-save.php` (the `/save` routes, over `includes/class-hd-design-store.php`), `includes/class-hd-save-mailer.php` (the save emails),
 `includes/class-hd-trust-settings.php` (settings). `assets/js/enquiry.js` is the older form
 module: Swipe 2 still uses its thank-you screen and its snapshot and scroll helpers, not its form.
 Design: `docs/superpowers/specs/2026-10-09-swipe-2-review-and-swipe-helpers-design.md`
 (the earlier `2026-10-01-save-design-and-price-design.md` describes the release this replaced).
+
+## Saving, and adding a new designer that saves to the same place
+
+Saving is one part of the plugin; each designer is another part that plugs into it. Every
+designer's doors land in the same table (`wp_hd_enquiries`), show in **Door Enquiries**, get the
+same emails and follow-ups, and count in A/B tests the same way. A designer never writes its own
+save code: it calls the contract below.
+
+**Two ways to save.** A new designer picks one:
+
+- **Save first, price later** (Swipe 2, Designer 3): `POST /save` stores the design against an
+  email (a *save*: not a lead, not an A/B conversion; it starts the follow-up emails). Changes go
+  to `POST /save/{token}`. `POST /save/{token}/quote` turns it into the enquiry (the lead and the
+  A/B conversion); `POST /save/{token}/callback` is a lead but never a conversion.
+- **The email is the lead, then My designs** (Designer 4): `POST d4/lead` stores the door as an
+  enquiry (the lead and the conversion) and emails a My designs link. After that: `d4/door` (add),
+  `d4/door/{token}` (change), `d4/door/{token}/remove`, `d4/details`, `d4/designs`.
+
+Classic posts the original quote form to `POST /enquiry` (`assets/js/enquiry-quote.js`).
+
+**In the browser**, `assets/js/save/`:
+
+- `save-client.js` (`HD_DD_SaveClient.create({ api, cfg, flow, pageUrl?, experiment?, arrival?,
+  getCanvas? })`) builds each request body (`saveBody`, `updateBody`, `quoteBody`,
+  `callbackBody`, `leadBody`: it adds the page, the flow, the A/B arm, the honeypot, the door
+  picture and where the visitor came from) and sends it (`save`, `update`, `quote`, `callback`,
+  `enquiry`, `lead`, `addDoor`, `changeDoor`, `removeDoor`, `details`, `designs`; each resolves to
+  `{ok, status, body}`). It also has `cleanEmail`, `validEmail`, `designKey`, `isExpired`,
+  `honeypot()` and the shared error lines (`COPY`).
+- `save-sync.js` (`HD_DD_SaveSync.create({ send, getDesign, body, token?, whenPainted?, ready?,
+  on409? })`) keeps a stored design in step with the one on screen: `sync()` sends one update at
+  a time, waits at most 4 s for the picture to finish drawing, and on a 409 either drops the
+  closed record (`on409` given) or counts it as a failed update.
+
+**On the server**, `includes/class-hd-design-store.php` (`HD_DD_Design_Store`, built once in
+`HD_DD_Plugin`) is the one place a design is written: reading the email and design, the shared
+error replies, the hourly limit (20 stored requests per IP, shared by `/save`, the call back,
+`d4/lead` and `d4/door`), `create()` (the row, its picture, the honeypot flag, the A/B arm, where
+they came from), `change_design()` and `claim()`. The routes in `class-hd-save.php`,
+`class-hd-d4*.php` and `class-hd-enquiry.php` keep only their own checks, emails and hooks
+(`hd_dd_design_saved`, `hd_dd_enquiry_submitted`, `hd_dd_callback_requested`). REST URLs,
+replies and stored records are pinned by `tests/php/save-characterisation.test.php`.
+
+**To add a designer** (say `designer5`):
+
+1. Add the flow with the `hd_dd_flows` filter (`'designer5' => 'Designer 5'`). `/save` then
+   stores it with that flow, and wp-admin's A/B screens can pick it.
+2. Pick a way to save. Save first: post through `HD_DD_SaveClient` (`saveBody` / `save`, then
+   `update`, `quote` or `callback`), as `designer3/d3-save.js` does. The email is the lead: add the
+   flow with the `hd_dd_lead_flows` filter and send `flow: 'designer5'` in the `d4/lead` body; its
+   doors then list in My designs like Designer 4's. If its business email should name the flow
+   (repeated Frame Design labels), add it with `hd_dd_flow_on_payload`.
+3. Register its scripts in `includes/class-hd-assets.php`, with `-saveclient` (and `-savesync`
+   if it saves more than once) in their dependencies, and make `-boot` depend on its app.
+4. Add it to `assets/js/boot.js`: a funnel name in `FUNNELS` (and its step order) and a case in
+   `launch()`.
+5. Add its `canRun…` check to `assets/js/experiment.js`, so a page missing its scripts falls back
+   to Classic instead of breaking.
 
 ## Designer 3
 
@@ -361,8 +419,10 @@ raw JSON (no names, emails or phones).
 
 Files: `assets/js/designer3/` (`d3-app.js` the controller; `d3-screens.js`, `d3-toolbox.js`,
 `d3-save.js`, `d3-after-save.js`, `d3-frame-step.js`, `d3-callback.js` the screens;
-`d3-defaults.js`, `d3-frame.js`, `d3-hotspots.js`, `d3-nudge.js` the rules),
-`assets/css/hd-designer3.css`, `includes/class-hd-save.php` (the call-back route),
+`d3-defaults.js`, `d3-frame.js`, `d3-hotspots.js`, `d3-nudge.js` the rules), saving through
+`assets/js/save/save-client.js` and `save-sync.js`,
+`assets/css/hd-designer3.css`, `includes/class-hd-save.php` (the call-back route) over
+`includes/class-hd-design-store.php`,
 `includes/class-hd-assets.php` (loads it all; the JS version is the newest file under `assets/js`).
 Design: `docs/superpowers/specs/2026-10-21-designer-3-design.md`.
 
@@ -398,9 +458,11 @@ manager's design link) opens the door as a copy to look at: nothing is saved und
 
 Files: `assets/js/designer4/` (`d4-app.js` the controller; `d4-door.js`, `d4-ask.js`,
 `d4-steps.js`, `d4-doorway-screen.js`, `d4-sideglass.js`, `d4-mydesigns.js`, `d4-card.js` the
-screens; `d4-saved.js` opening a stored door; `d4-labels.js` the part labels with lines that replace the dots, placed by `d4-callouts.js`; `d4-handle.js`, `d4-doorway.js`, `d4-store.js` the rules and the REST calls),
+screens; `d4-saved.js` opening a stored door; `d4-labels.js` the part labels with lines that replace the dots, placed by `d4-callouts.js`; `d4-handle.js`, `d4-doorway.js`, `d4-store.js` the rules and the REST calls), saving through
+`assets/js/save/save-client.js` and `save-sync.js`,
 `assets/css/hd-designer4.css` (loaded after Designer 3's, everything scoped under `.hd-d4`),
-`includes/class-hd-d4*.php` (the `d4/*` routes, the email, the manager events).
+`includes/class-hd-d4*.php` (the `d4/*` routes, the email, the manager events) over
+`includes/class-hd-design-store.php`.
 Design: `docs/superpowers/specs/2026-11-10-designer-4-design.md`.
 
 **Look at it without WordPress:** from the plugin root run `python -m http.server 8000` (or
@@ -462,6 +524,8 @@ node tests/js/d4-steps.test.js        # progress strip, doorway, details, finish
 node tests/js/d4-doorway-screen.test.js # doorway picks, focus, saves
 node tests/js/d4-mydesigns.test.js    # My designs: cards, remove, closed, prompts
 node tests/js/d4-phone-review.test.js # popular styles, handles by kind, glass row, kept draft, design effort, back button
+node tests/js/save-client.test.js     # the shared save client: every request body and route
+node tests/js/save-sync.test.js       # the shared save sync: one update at a time, 409s, the paint wait
 node tools/build-designer3-defaults.js --test  # the defaults table rules
 node tools/tests/test-*.js            # wizard, render model, step config…
 php tests/php/run.php                 # all PHP tests below, run together:
@@ -472,6 +536,9 @@ php tests/php/run.php                 # all PHP tests below, run together:
 #   save-callback, assets-designer3, assets-designer4
 #   d4-lead, d4-doors, d4-mailer, repository-d4, experiment-d4, admin-d4, follow-up-d4
 #   d4-effort-popular (design effort with the lead, the popular styles list)
+#   design-store (the shared store on its own; a made-up designer5 saving both ways)
+#   save-characterisation (every save route's replies, rows, emails, hooks and conversions,
+#     against tests/php/fixtures/save-characterisation.json)
 php tools/tests/test-image-proxy.php  # image-proxy path validator
 ```
 

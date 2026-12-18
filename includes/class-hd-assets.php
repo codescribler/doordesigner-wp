@@ -77,6 +77,11 @@ class HD_DD_Assets {
 		// The original quote form, kept for the classic flow (the A/B control).
 		wp_register_script( self::HANDLE . '-quoteenquiry', HD_DD_URL . 'assets/js/enquiry-quote.js', array( self::HANDLE . '-apiclient' ), $ver_js, true );
 
+		// Saving, shared by every designer (assets/js/save/): the client builds and sends each save
+		// request; the sync keeps a stored design in step with the one on screen.
+		wp_register_script( self::HANDLE . '-saveclient', HD_DD_URL . 'assets/js/save/save-client.js', array( self::HANDLE . '-enquiry', self::HANDLE . '-apiclient' ), $ver_js, true );
+		wp_register_script( self::HANDLE . '-savesync', HD_DD_URL . 'assets/js/save/save-sync.js', array( self::HANDLE . '-saveclient' ), $ver_js, true );
+
 		// Review-step social proof, benefits block and top save bar (swipe flow).
 		wp_register_script( self::HANDLE . '-trust', HD_DD_URL . 'assets/js/trust.js', array(), $ver_js, true );
 
@@ -112,7 +117,7 @@ class HD_DD_Assets {
 			wp_register_script( self::HANDLE . '-' . $key, HD_DD_URL . 'assets/js/swipe/' . $def[0], $def[1], $ver_js, true );
 		}
 		// The Review step's two-step form (email first, then the details for a price).
-		wp_register_script( self::HANDLE . '-reviewsave', HD_DD_URL . 'assets/js/swipe/review-save.js', array( self::HANDLE . '-enquiry' ), $ver_js, true );
+		wp_register_script( self::HANDLE . '-reviewsave', HD_DD_URL . 'assets/js/swipe/review-save.js', array( self::HANDLE . '-enquiry', self::HANDLE . '-saveclient', self::HANDLE . '-savesync' ), $ver_js, true );
 		wp_register_script(
 			self::HANDLE . '-swipeview',
 			HD_DD_URL . 'assets/js/swipe/swipe-view.js',
@@ -198,12 +203,12 @@ class HD_DD_Assets {
 			'd3frame'     => array( 'd3-frame.js', array() ),
 			'd3hotspots'  => array( 'd3-hotspots.js', array( 'rendermodel' ) ),
 			'd3nudge'     => array( 'd3-nudge.js', array() ),
-			'd3save'      => array( 'd3-save.js', array( 'reviewsave', 'enquiry', 'apiclient' ) ),
+			'd3save'      => array( 'd3-save.js', array( 'reviewsave', 'enquiry', 'apiclient', 'saveclient', 'savesync' ) ),
 			'd3toolbox'   => array( 'd3-toolbox.js', array( 'swipeparts', 'shared', 'rendermodel' ) ),
 			'd3typeart'   => array( 'd3-type-art.js', array() ),
 			'd3screens'   => array( 'd3-screens.js', array( 'd3hotspots', 'd3toolbox', 'd3typeart', 'swipeparts', 'preview' ) ),
 			'd3framestep' => array( 'd3-frame-step.js', array( 'd3frame', 'stepcfg' ) ),
-			'd3callback'  => array( 'd3-callback.js', array( 'apiclient' ) ),
+			'd3callback'  => array( 'd3-callback.js', array( 'apiclient', 'saveclient' ) ),
 			'd3aftersave' => array( 'd3-after-save.js', array( 'd3framestep', 'd3callback', 'd3toolbox', 'reviewsave', 'enquiry', 'trust', 'preview', 'wizard', 'stepcfg' ) ),
 			'd3app'       => array( 'd3-app.js', array( 'd3defaults', 'd3nudge', 'd3hotspots', 'd3save', 'd3screens', 'd3aftersave', 'd3framestep', 'shared', 'wizard', 'stepcfg', 'funnel', 'preview' ) ),
 		);
@@ -242,8 +247,15 @@ class HD_DD_Assets {
 			'd4history'       => 'd4-history.js',
 			'd4extras'        => 'd4-extras.js',
 		);
+		// The modules that save go through the shared save client and sync (assets/js/save/).
+		$saves = array(
+			'd4store'         => array( 'saveclient' ),
+			'd4ask'           => array( 'saveclient', 'savesync' ),
+			'd4doorwayscreen' => array( 'savesync' ),
+		);
 		foreach ( $mod as $key => $file ) {
-			wp_register_script( $h . $key, HD_DD_URL . 'assets/js/designer4/' . $file, array(), $ver_js, true );
+			$deps = isset( $saves[ $key ] ) ? $saves[ $key ] : array();
+			wp_register_script( $h . $key, HD_DD_URL . 'assets/js/designer4/' . $file, array_map( function ( $k ) use ( $h ) { return $h . $k; }, $deps ), $ver_js, true );
 		}
 		$deps = array( $h . 'd3app' );
 		foreach ( array_keys( $mod ) as $key ) {

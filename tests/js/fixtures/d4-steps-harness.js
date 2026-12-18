@@ -41,6 +41,8 @@ global.window = {
   HD_DD_Shared: require('../../../assets/js/design-shared.js'),
   HD_DD_RenderModel: require('../../../assets/js/render-model.js'),
   HD_DD_Enquiry: require('../../../assets/js/enquiry.js'),
+  HD_DD_SaveClient: require('../../../assets/js/save/save-client.js'),
+  HD_DD_SaveSync: require('../../../assets/js/save/save-sync.js'),
   HD_DD_ReviewSave: require('../../../assets/js/swipe/review-save.js'),
   HD_DD_D3Defaults: require('../../../assets/js/designer3/d3-defaults.js'),
   HD_DD_D3Hotspots: require('../../../assets/js/designer3/d3-hotspots.js'),

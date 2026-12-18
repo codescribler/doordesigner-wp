@@ -20,7 +20,6 @@
 		next: 'Next: your details',
 		skip: 'Not sure? Skip this for now'
 	};
-	var PAINT_WAIT = 4000;   // never hold the doorway save longer than this for a picture
 
 	function el(tag, cls, txt) {
 		var n = document.createElement(tag);
@@ -62,13 +61,6 @@
 	}
 
 	function token(app) { var s = app.saver(); return s && s.token ? s.token() : null; }
-	function painted(app) {
-		return new Promise(function (done) {
-			var t = setTimeout(done, PAINT_WAIT);
-			function fin() { clearTimeout(t); done(); }
-			Promise.resolve().then(function () { return app.whenPainted(); }).then(fin, fin);
-		});
-	}
 	// Saved to the door's record. Not blocking: a failure shows nothing and the visitor goes on.
 	function send(app, body, t) {
 		t = t || token(app);
@@ -78,7 +70,8 @@
 	// Only the newest pick is sent, once its paint is done, with this screen's own canvas.
 	function savePicked(app, st, canvas) {
 		var seq = st.seq = (st.seq || 0) + 1, t = token(app);
-		painted(app).then(function () {
+		// The shared paint wait (save/save-sync.js), never longer than its PAINT_WAIT.
+		W.HD_DD_SaveSync.afterPaint(function () { return app.whenPainted(); }).then(function () {
 			if (st.seq !== seq || app.d4steps !== st) { return; }   // a later pick, or another door
 			var E = W.HD_DD_Enquiry;
 			var body = { design: E ? E.cleanDesign(app.design()) : app.design(), doorway: 'picked' };

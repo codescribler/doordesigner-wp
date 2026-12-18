@@ -6,6 +6,7 @@
 // already sent to us. What was typed survives redraws. The screen gives the heading.
 // A record closed elsewhere (a 409 from the update in ensure(), or from this route) calls
 // onClosed(); no token at all calls onNoToken(), so the caller can send them back to save.
+// The request is built and sent by the shared save client (assets/js/save/save-client.js).
 //
 //   var cb = HD_DD_D3Callback.create({ api, token, getDesign, onDone(result), ensure?(), closed?(),
 //     onClosed?(), onNoToken?(), cfg?, pageUrl? });
@@ -56,18 +57,14 @@
 		var busy = false;
 		var first = null;
 
-		function pageUrl() { return o.pageUrl || (W.location ? W.location.origin + W.location.pathname : ''); }
-		function post(path, body) {
-			try { return Promise.resolve(o.api(path, { method: 'POST', body: JSON.stringify(body) })); }
-			catch (e) { return Promise.reject(e); }
-		}
+		var client = W.HD_DD_SaveClient.create({ api: o.api, cfg: o.cfg, pageUrl: o.pageUrl });
+
 		function ready() {
 			if (!o.ensure) { return Promise.resolve(true); }
 			try { return Promise.resolve(o.ensure()); } catch (e) { return Promise.resolve(false); }
 		}
 		function message(res) {
-			var AC = W.HD_DD_ApiClient;
-			if (res && AC && AC.isNonceFailure && AC.isNonceFailure(res)) { return COPY.expired; }
+			if (W.HD_DD_SaveClient.isExpired(res)) { return COPY.expired; }
 			if (res && res.status === 409) { return COPY.already; }
 			return (res && res.body && res.body.message) || COPY.failed;
 		}
@@ -124,8 +121,7 @@
 					// The update found the record already sent (409): the design is with us.
 					if (!current && o.closed && o.closed() && o.onClosed) { busy = false; o.onClosed(); return; }
 					if (!current) { finish(null); return; }
-					post('save/' + encodeURIComponent(o.token) + '/callback', { name: values.name, telephone: values.telephone, pageUrl: pageUrl() })
-						.then(finish, function () { finish(null); });
+					client.callback(o.token, client.callbackBody(values)).then(finish, function () { finish(null); });
 				}, function () { finish(null); });
 			});
 			container.appendChild(f);

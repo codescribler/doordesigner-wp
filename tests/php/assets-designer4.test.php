@@ -61,6 +61,12 @@ foreach ( $files as $key => $file ) {
 		check( in_array( $H . '-' . $key, $app_deps, true ), "d4app depends on $key" );
 	}
 }
+// The modules that save load after the shared save client and sync (assets/js/save/).
+foreach ( array( 'd4store' => array( 'saveclient' ), 'd4ask' => array( 'saveclient', 'savesync' ), 'd4doorwayscreen' => array( 'savesync' ) ) as $k => $needs ) {
+	foreach ( $needs as $need ) {
+		check( isset( $scripts[ $H . '-' . $need ] ) && in_array( $H . '-' . $need, $scripts[ $H . '-' . $k ]['deps'], true ), "$k depends on $need" );
+	}
+}
 $card_at = array_search( $H . '-d4card', $app_deps, true );
 check( false !== $card_at && $card_at < array_search( $H . '-d4mydesigns', $app_deps, true ), 'd4card loads before d4mydesigns' );
 check( isset( $styles[ $H . '-d4' ] ) && HD_DD_URL . 'assets/css/hd-designer4.css' === $styles[ $H . '-d4' ]['src'], 'd4 stylesheet is assets/css/hd-designer4.css' );

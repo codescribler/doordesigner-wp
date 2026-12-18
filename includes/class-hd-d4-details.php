@@ -36,17 +36,17 @@ class HD_DD_D4_Details {
 		if ( $down ) {
 			return $down;
 		}
-		$p   = $this->d4->params( $request );
+		$p   = $this->d4->store->params( $request );
 		$who = $this->doors->resolve( ( isset( $p['auth'] ) && is_array( $p['auth'] ) ) ? $p['auth'] : array() );
 		if ( is_wp_error( $who ) ) {
 			return $who;
 		}
-		$name     = trim( sanitize_text_field( wp_unslash( $this->d4->text( $p, 'name' ) ) ) );
-		$phone    = $this->enquiry->sanitize_phone( $this->d4->text( $p, 'telephone' ) );
-		$postcode = $this->enquiry->sanitize_postcode( $this->d4->text( $p, 'postcode' ) );
+		$name     = trim( sanitize_text_field( wp_unslash( $this->d4->store->text( $p, 'name' ) ) ) );
+		$phone    = $this->enquiry->sanitize_phone( $this->d4->store->text( $p, 'telephone' ) );
+		$postcode = $this->enquiry->sanitize_postcode( $this->d4->store->text( $p, 'postcode' ) );
 		$name     = function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 80 ) : substr( $name, 0, 80 );
 		if ( '' !== $postcode && ! $this->enquiry->is_valid_uk_postcode( $postcode ) ) {
-			return $this->d4->invalid( array( 'postcode' => __( 'Please enter a valid UK postcode.', 'hd-door-designer' ) ) );
+			return $this->d4->store->invalid( array( 'postcode' => __( 'Please enter a valid UK postcode.', 'hd-door-designer' ) ) );
 		}
 		if ( ! $who['rows'] ) {
 			return new WP_Error( 'removed', __( 'That door has been removed.', 'hd-door-designer' ), array( 'status' => 409 ) );
@@ -57,7 +57,7 @@ class HD_DD_D4_Details {
 		}
 		foreach ( $who['rows'] as $row ) {
 			if ( ! $this->write_row( $row, $given, $who['owner'] ) ) {
-				return $this->d4->write_failed();
+				return $this->d4->store->write_failed();
 			}
 		}
 		$first = $this->repository->get( $who['rows'][0]->id );

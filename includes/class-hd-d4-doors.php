@@ -23,10 +23,14 @@ class HD_DD_D4_Doors {
 	/** @var HD_DD_Enquiry */
 	private $enquiry;
 
+	/** @var HD_DD_Design_Store */
+	private $store;
+
 	public function __construct( HD_DD_D4 $d4, HD_DD_Repository $repository, HD_DD_Enquiry $enquiry ) {
 		$this->d4         = $d4;
 		$this->repository = $repository;
 		$this->enquiry    = $enquiry;
+		$this->store      = $d4->store;
 	}
 
 	public function forbidden() {
@@ -38,16 +42,16 @@ class HD_DD_D4_Doors {
 		return new WP_Error( $code, $message, array( 'status' => 409 ) );
 	}
 
-	/** A live-or-removed Designer 4 enquiry row for a token, or null. */
+	/** A live-or-removed lead-flow (Designer 4) enquiry row for a token, or null. */
 	private function d4_row( $token ) {
 		$row = ( is_string( $token ) && '' !== $token ) ? $this->repository->get_by_token( $token ) : null;
-		return ( $row && HD_DD_D4::FLOW === $row->flow && 'enquiry' === $row->kind ) ? $row : null;
+		return ( $row && HD_DD_D4::is_lead_flow( $row->flow ) && 'enquiry' === $row->kind ) ? $row : null;
 	}
 
 	/**
 	 * Who is asking, and which doors they may see.
 	 *
-	 * @return array{email:string,owner:bool,rows:array,all:array}|WP_Error rows are live doors, all adds removed ones.
+	 * @return array{email:string,flow:string,owner:bool,rows:array,all:array}|WP_Error rows are live doors, all adds removed ones.
 	 */
 	public function resolve( array $auth ) {
 		if ( isset( $auth['tokens'] ) && is_array( $auth['tokens'] ) ) {
@@ -60,9 +64,10 @@ class HD_DD_D4_Doors {
 		$email = (string) $row->customer_email;
 		return array(
 			'email' => $email,
+			'flow'  => (string) $row->flow,
 			'owner' => true,
-			'rows'  => $this->repository->list_by_email( $email ),
-			'all'   => $this->repository->list_by_email( $email, HD_DD_D4::FLOW, true ),
+			'rows'  => $this->repository->list_by_email( $email, (string) $row->flow ),
+			'all'   => $this->repository->list_by_email( $email, (string) $row->flow, true ),
 		);
 	}
 
@@ -81,7 +86,7 @@ class HD_DD_D4_Doors {
 		}
 		$all  = array_values( $all );
 		$live = array_values( array_filter( $all, function ( $r ) { return empty( $r->removed_at ); } ) );
-		return array( 'email' => (string) $all[0]->customer_email, 'owner' => false, 'rows' => $live, 'all' => $all );
+		return array( 'email' => (string) $all[0]->customer_email, 'flow' => (string) $all[0]->flow, 'owner' => false, 'rows' => $live, 'all' => $all );
 	}
 
 	private function auth_of( WP_REST_Request $request ) {
@@ -89,7 +94,7 @@ class HD_DD_D4_Doors {
 		if ( $down ) {
 			return $down;
 		}
-		$p = $this->d4->params( $request );
+		$p = $this->store->params( $request );
 		return $this->resolve( ( isset( $p['auth'] ) && is_array( $p['auth'] ) ) ? $p['auth'] : array() );
 	}
 
@@ -124,7 +129,7 @@ class HD_DD_D4_Doors {
 				}
 			}
 		}
-		$older = ! $who['owner'] && count( $this->repository->list_by_email( $who['email'] ) ) > count( $rows );
+		$older = ! $who['owner'] && count( $this->repository->list_by_email( $who['email'], $who['flow'] ) ) > count( $rows );
 		return new WP_REST_Response( array( 'email' => $who['email'], 'owner' => $who['owner'], 'doors' => $doors, 'missing' => $missing, 'older' => $older ), 200 );
 	}
 
@@ -136,60 +141,29 @@ class HD_DD_D4_Doors {
 		if ( is_wp_error( $who ) ) {
 			return $who;
 		}
-		$p      = $this->d4->params( $request );
-		$design = $this->clean_design( $p );
+		$s      = $this->store;
+		$p      = $s->params( $request );
+		$design = $this->d4->design_with_handle( $p );
 		if ( is_wp_error( $design ) ) {
 			return $design;
 		}
-		if ( ! $this->d4->within_limit() ) {
-			return new WP_Error( 'hd_dd_rate_limited', __( 'Too many saves from this connection. Please try again later.', 'hd-door-designer' ), array( 'status' => 429 ) );
+		if ( ! $s->within_limit() ) {
+			return $s->rate_limited();
 		}
-		$flagged = ! empty( $p['hd_hp'] );
-		$name    = $this->d4->design_name( $design );
-		$saved   = $this->repository->insert(
-			array(
-				'name' => '', 'email' => $who['email'], 'telephone' => '', 'postcode' => '', 'design_name' => $name, 'design' => $design,
-				'status' => $flagged ? 'flagged' : 'new', 'payload' => array(), 'source_ip' => $this->enquiry->client_ip(),
-				'kind' => 'enquiry', 'flow' => HD_DD_D4::FLOW,
-			)
+		$options           = $this->d4->door_options( $p, true );
+		$options['failed'] = $s->write_failed();
+		$saved             = $s->create(
+			array( 'email' => $who['email'], 'design' => $design, 'design_name' => $s->design_name( $design ), 'kind' => 'enquiry', 'flow' => $who['flow'], 'flagged' => $s->flagged( $p ) ),
+			$p,
+			$options
 		);
 		if ( is_wp_error( $saved ) ) {
-			return $this->d4->write_failed();
+			return $saved;
 		}
-		$image   = $this->enquiry->store_design_image( $saved['reference'], $this->d4->text( $p, 'image' ) );
-		$payload = $this->enquiry->build_payload( $saved['reference'], array( 'name' => '', 'telephone' => '', 'email' => $who['email'], 'postcode' => '' ), $design, $name );
-		$payload['kind']    = 'enquiry';
-		$payload['flow']    = HD_DD_D4::FLOW;
-		$payload['pageUrl'] = HD_DD_D4_Access::page_base( $this->d4->text( $p, 'pageUrl' ) );
-		$payload['image']   = $image ? $image['url'] : '';
-		if ( $flagged ) {
-			$payload['flags'] = array( 'honeypot' );
-		}
-		$effort = HD_DD_D4_Effort::clean( isset( $p['effort'] ) ? $p['effort'] : null );
-		if ( $effort ) {
-			$payload['effort'] = $effort;
-		}
-		$experiment = isset( $p['experiment'] ) ? HD_DD_Experiments::sanitize_ref( $p['experiment'] ) : null;
-		if ( $experiment ) {
-			$payload['experiment'] = $experiment;
-		}
-		$payload = HD_DD_Found_Via::add_to( $payload, $p );
-		$this->repository->update_payload( $saved['id'], $payload );
+		$image  = $saved['image'];
 		$queued = HD_DD_D4_Events::send( 'door_added', $this->repository->get( $saved['id'] ) ) > 0;
-		HD_DD_D4_Mailer::send_owner_door_added( $payload, HD_DD_Plugin::settings()['recipient_email'], $image ? array( $image['path'] ) : array(), $queued );
+		HD_DD_D4_Mailer::send_owner_door_added( $saved['payload'], HD_DD_Plugin::settings()['recipient_email'], $image ? array( $image['path'] ) : array(), $queued );
 		return new WP_REST_Response( array( 'ok' => true, 'token' => $saved['token'], 'reference' => $saved['reference'] ), 200 );
-	}
-
-	/** The submitted design, resolved and checked for a handle; or a WP_Error. */
-	private function clean_design( array $p ) {
-		$design = $this->enquiry->resolve_design( ( isset( $p['design'] ) && is_array( $p['design'] ) ) ? $p['design'] : array() );
-		if ( empty( $design ) ) {
-			return new WP_Error( 'hd_dd_no_design', __( 'No door design was received. Please start again.', 'hd-door-designer' ), array( 'status' => 422 ) );
-		}
-		if ( ! HD_DD_D4_Access::has_handle( $design ) ) {
-			return $this->d4->invalid( array( 'handle' => __( 'Oops, your door needs a handle to be saved.', 'hd-door-designer' ) ) );
-		}
-		return $design;
 	}
 
 	// -------------------------------------------------------------------
@@ -220,36 +194,39 @@ class HD_DD_D4_Doors {
 		if ( is_wp_error( $row ) ) {
 			return $row;
 		}
-		$p      = $this->d4->params( $request );
+		$s      = $this->store;
+		$p      = $s->params( $request );
 		$stored = HD_DD_D4_View::decode( $row->design );
 		$design = $stored;
 		if ( isset( $p['design'] ) ) {
-			$design = $this->clean_design( $p );
+			$design = $this->d4->design_with_handle( $p );
 			if ( is_wp_error( $design ) ) {
 				return $design;
 			}
 		}
 		$changed = $design != $stored; // phpcs:ignore -- loose on purpose: ids may arrive as strings.
-		$first   = 'picked' === $this->d4->text( $p, 'doorway' ) && empty( $row->doorway_at );
+		$first   = 'picked' === $s->text( $p, 'doorway' ) && empty( $row->doorway_at );
 		if ( $first && ! $this->repository->mark_step( $row->id, 'doorway_at' ) ) {
-			return $this->d4->write_failed();
+			return $s->write_failed();
 		}
-		$payload = HD_DD_D4_View::decode( $row->payload );
-		$image   = $this->enquiry->store_design_image( $row->reference, $this->d4->text( $p, 'image' ) );
-		if ( $image ) {
-			$payload['image'] = $image['url'];
-		}
-		$payload['design']    = $design;
-		$payload['frame']     = HD_DD_D4_View::frame_of( $design, $first || ! empty( $row->doorway_at ) );
-		$payload['sideGlass'] = HD_DD_D4_View::side_glass_of( $design, $first || ! empty( $row->doorway_at ) );
-		$name                 = $changed ? $this->d4->design_name( $design ) : (string) $row->design_name;
-		$payload['designName'] = $name;
-		$effort                = HD_DD_D4_Effort::merge( isset( $payload['effort'] ) ? $payload['effort'] : null, isset( $p['effort'] ) ? $p['effort'] : null );
-		if ( $effort ) {
-			$payload['effort'] = $effort;
-		}
-		if ( false === $this->repository->update_row( $row->id, array( 'design' => $design, 'design_name' => $name, 'payload' => $payload ), 'enquiry' ) ) {
-			return $this->d4->write_failed();
+		$doorway = $first || ! empty( $row->doorway_at );
+		$effort  = HD_DD_D4::merge_effort( $p );
+		$written = $s->change_design(
+			$row,
+			$design,
+			$p,
+			'enquiry',
+			array(
+				'name'   => $changed ? $s->design_name( $design ) : (string) $row->design_name,
+				'extras' => function ( array $payload ) use ( $design, $doorway, $effort ) {
+					$payload['frame']     = HD_DD_D4_View::frame_of( $design, $doorway );
+					$payload['sideGlass'] = HD_DD_D4_View::side_glass_of( $design, $doorway );
+					return $effort( $payload );
+				},
+			)
+		);
+		if ( is_wp_error( $written ) ) {
+			return $written;
 		}
 		if ( $first || $changed ) {
 			HD_DD_D4_Events::send( $first ? 'doorway_set' : 'door_changed', $this->repository->get( $row->id ) );
@@ -263,7 +240,7 @@ class HD_DD_D4_Doors {
 			return $row;
 		}
 		if ( ! $this->repository->mark_removed( $row->id ) ) {
-			return $this->d4->write_failed();
+			return $this->store->write_failed();
 		}
 		HD_DD_D4_Events::send( 'door_removed', $this->repository->get( $row->id ) );
 		return new WP_REST_Response( array( 'ok' => true ), 200 );
