@@ -41,6 +41,7 @@ global.window = {
   HD_DD_Shared: require('../../assets/js/design-shared.js'),
   HD_DD_RenderModel: require('../../assets/js/render-model.js'),
   HD_DD_Enquiry: require('../../assets/js/enquiry.js'),
+  HD_DD_SaveClient: require('../../assets/js/save/save-client.js'),
   HD_DD_ReviewSave: require('../../assets/js/swipe/review-save.js'),
   HD_DD_Trust: require('../../assets/js/trust.js'),
   HD_DD_SwipeParts: require('../../assets/js/swipe/swipe-parts.js'),

@@ -78,6 +78,17 @@ foreach ( $d3 as $k ) {
 // Load-time needs: the hotspots read the render model, the save box reads review-save + enquiry.
 check( isset( $pos[ $H . '-rendermodel' ], $pos[ $H . '-d3hotspots' ] ) && $pos[ $H . '-rendermodel' ] < $pos[ $H . '-d3hotspots' ], 'render model before the hotspots' );
 check( isset( $pos[ $H . '-reviewsave' ], $pos[ $H . '-d3save' ] ) && $pos[ $H . '-reviewsave' ] < $pos[ $H . '-d3save' ], 'review-save before the save box' );
+// Saving is one shared part (assets/js/save/): every module that saves loads after it.
+check( isset( $scripts[ $H . '-saveclient' ] ) && HD_DD_URL . 'assets/js/save/save-client.js' === $scripts[ $H . '-saveclient' ]['src'], 'saveclient is assets/js/save/save-client.js' );
+check( isset( $scripts[ $H . '-savesync' ] ) && HD_DD_URL . 'assets/js/save/save-sync.js' === $scripts[ $H . '-savesync' ]['src'], 'savesync is assets/js/save/save-sync.js' );
+check( file_exists( HD_DD_DIR . 'assets/js/save/save-client.js' ) && file_exists( HD_DD_DIR . 'assets/js/save/save-sync.js' ), 'both files exist' );
+check( in_array( $H . '-enquiry', $scripts[ $H . '-saveclient' ]['deps'], true ) && in_array( $H . '-saveclient', $scripts[ $H . '-savesync' ]['deps'], true ), 'the client needs enquiry.js; the sync needs the client' );
+foreach ( array( 'reviewsave' => array( 'saveclient', 'savesync' ), 'd3save' => array( 'saveclient', 'savesync' ), 'd3callback' => array( 'saveclient' ) ) as $k => $needs ) {
+	foreach ( $needs as $need ) {
+		check( in_array( $H . '-' . $need, $scripts[ $H . '-' . $k ]['deps'], true ), "$k depends on $need" );
+		check( isset( $pos[ $H . '-' . $need ], $pos[ $H . '-' . $k ] ) && $pos[ $H . '-' . $need ] < $pos[ $H . '-' . $k ], "$need loads before $k" );
+	}
+}
 check( isset( $pos[ $H . '-d3typeart' ], $pos[ $H . '-d3screens' ] ) && $pos[ $H . '-d3typeart' ] < $pos[ $H . '-d3screens' ], 'type art before the screens' );
 // The other flows still boot.
 foreach ( array( $H, $H . '-swipeapp', $H . '-experiment' ) as $h ) {

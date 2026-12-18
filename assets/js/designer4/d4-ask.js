@@ -1,7 +1,9 @@
 // assets/js/designer4/d4-ask.js
 // Designer 4's ask: the visitor types their email beside the finished door. That email IS the price
-// request and the lead. Same surface as HD_DD_D3Save (render/update/saved/token/setToken), same
-// honeypot, email checks, busy lock, paint wait and one-update-at-a-time logic as d3-save.js.
+// request and the lead. Same surface as HD_DD_D3Save (render/update/saved/token/setToken). The
+// request is built by the shared save client (save/save-client.js: honeypot, email checks, page,
+// A/B arm, arrival, picture) and sent by the store; autosave is save/save-sync.js (one update at a
+// time, the paint wait).
 //
 //   HD_DD_D4Ask.create({ store, cfg, known, getDesign(), getCanvas(), whenPainted?(), experiment(), arrival?(),
 //                        hasHandle(), onNoHandle(), onLead(body), nextStep?() })
@@ -11,12 +13,10 @@
 //   nextStep() is 'doorway', else "See my designs" (it calls onLead({again: true})).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('../swipe/review-save.js'), require('../enquiry.js'));
-  } else { root.HD_DD_D4Ask = factory(root.HD_DD_ReviewSave, root.HD_DD_Enquiry); }
-}(typeof self !== 'undefined' ? self : this, function (RS, Enquiry) {
+    module.exports = factory(require('../save/save-client.js'), require('../save/save-sync.js'));
+  } else { root.HD_DD_D4Ask = factory(root.HD_DD_SaveClient, root.HD_DD_SaveSync); }
+}(typeof self !== 'undefined' ? self : this, function (SaveClient, SaveSync) {
   'use strict';
-
-  var PAINT_WAIT = 4000;   // never hold a save longer than this for a picture
 
   var COPY = {
     button: 'Email me this design and its price',
@@ -30,10 +30,10 @@
     saveFailed: 'Couldn\'t save just now. We\'ll try again when you change something.',
     next: 'Next: your doorway',
     designs: 'See my designs',
-    badEmail: RS.COPY.badEmail,
-    failed: RS.COPY.failed,
-    expired: RS.COPY.expired,
-    preview: RS.COPY.preview
+    badEmail: SaveClient.COPY.badEmail,
+    failed: SaveClient.COPY.failed,
+    expired: SaveClient.COPY.expired,
+    preview: SaveClient.COPY.preview
   };
 
   function el(tag, cls, txt) {
@@ -46,10 +46,26 @@
   function create(o) {
     var cfg = o.cfg || {};
     var store = o.store;
-    var token = null;
-    var savedKey = null;
+    var client = SaveClient.create({ cfg: cfg, flow: 'designer4', pageUrl: o.pageUrl, experiment: o.experiment, arrival: o.arrival, getCanvas: o.getCanvas });
+    function effort() { return o.effort ? o.effort() : null; }
+    // After the lead, autosave keeps the stored door in step with the one on screen. A 409 (closed
+    // or removed) is a failed save and clears nothing. With no handle the save is held (the
+    // server refuses such a door); the next change after a handle pick sends it.
+    var sync = SaveSync.create({
+      getDesign: o.getDesign,
+      body: function () { return client.updateBody(o.getDesign(), effort()); },
+      send: function (t, body) { return store.update(t, body); },
+      whenPainted: o.whenPainted,
+      ready: function () {
+        if (!cfg.restUrl) { return false; }
+        if (!o.hasHandle()) { show('held'); return false; }
+        return true;
+      },
+      onSaving: function () { show('saving'); },
+      onSaved: function () { show('saved'); },
+      onFailed: function () { show('failed'); }
+    });
     var busy = false;
-    var pending = null;
     var email = '';
     var saveState = 'saved';   // after the lead: saved | saving | failed | held (no handle)
     var line = null;           // the slim line's status text, once drawn
@@ -59,13 +75,8 @@
       var b = document.body;
       return !b || !b.contains || b.contains(n);
     }
-    function pageUrl() { return o.pageUrl || (window.location.origin + window.location.pathname); }
-    function snapshot() {
-      try { return Enquiry.snapshot(o.getCanvas ? o.getCanvas() : null); } catch (e) { return null; }
-    }
     function message(res) {
-      var api = typeof window !== 'undefined' && window.HD_DD_ApiClient;
-      if (res && api && api.isNonceFailure && api.isNonceFailure(res)) { return COPY.expired; }
+      if (SaveClient.isExpired(res)) { return COPY.expired; }
       var f = res && res.body && res.body.data && res.body.data.fields;
       return (f && (f.handle || f.email)) || (res && res.body && res.body.message) || COPY.failed;
     }
@@ -94,7 +105,7 @@
           return;
         }
         update();
-        if (o.onLead) { o.onLead({ ok: true, token: token, again: true }); }
+        if (o.onLead) { o.onLead({ ok: true, token: sync.token(), again: true }); }
       });
       wrap.appendChild(btn);
       show(!o.hasHandle() ? 'held' : (saveState === 'held' ? 'saved' : saveState));
@@ -125,17 +136,14 @@
     function render(container) {
       container.innerHTML = '';
       line = null;
-      if (token) { return savedLine(container); }
+      if (sync.token()) { return savedLine(container); }
       var f = document.createElement('form');
       f.className = 'hd-d4-ask';
       f.setAttribute('novalidate', 'novalidate');
       var open = o.known || !!email;
       f.setAttribute('data-open', open ? 'true' : 'false');
       var row = el('div', 'hd-d4-ask__row');
-      var hp = document.createElement('input'); // honeypot: bots fill it, people never see it
-      hp.type = 'text'; hp.name = 'hd_hp'; hp.className = 'hd-dd__hp'; hp.tabIndex = -1;
-      hp.setAttribute('autocomplete', 'off');
-      hp.setAttribute('aria-hidden', 'true');
+      var hp = SaveClient.honeypot();
       var input = o.known ? null : emailField(row);
       var btn = el('button', 'hd-d4-ask__btn', o.known ? COPY.knownButton : COPY.button);
       btn.type = 'submit';
@@ -168,32 +176,23 @@
         if (input) {
           open = true;
           f.setAttribute('data-open', 'true');
-          email = RS.cleanEmail(input.value);
-          if (!RS.validEmail(email)) { error.textContent = COPY.badEmail; return; }
+          email = SaveClient.cleanEmail(input.value);
+          if (!SaveClient.validEmail(email)) { error.textContent = COPY.badEmail; return; }
         }
         if (!cfg.restUrl) {
           status.textContent = COPY.preview;
           if (o.onLead) { o.onLead({ ok: true, preview: true, token: null }); }
           return;
         }
-        var body = { design: Enquiry.cleanDesign(o.getDesign()), pageUrl: pageUrl() };
-        if (input) { body.email = email; body.hd_hp = hp.value || ''; }
-        var exp = o.experiment ? o.experiment() : null;
-        if (exp) { body.experiment = exp; }
-        var work = o.effort ? o.effort() : null;
-        if (work) { body.effort = work; }
-        var came = o.arrival ? o.arrival() : null;   // where they first came from (funnel.js)
-        if (came) { body.arrival = came; }
-        var shot = snapshot();
-        if (shot) { body.image = shot; }
-        var key = RS.designKey(o.getDesign());
+        var body = client.leadBody(o.getDesign(), input ? { email: email, hd_hp: hp.value, effort: effort() } : { effort: effort() });
+        var key = SaveClient.designKey(o.getDesign());
         busy = true; btn.disabled = true; status.textContent = '…';
         function done(res) {
           busy = false; status.textContent = '';
           var ok = !!(res && res.ok && res.body && res.body.ok && res.body.token);
           if (!ok) { btn.disabled = false; error.textContent = message(res); return; }
-          token = res.body.token;
-          savedKey = key;
+          sync.setToken(res.body.token);
+          sync.mark(key);
           saveState = 'saved';
           if (input) { store.setEmail(email); }
           var a = document.activeElement, hadFocus = !!(a && f.contains && f.contains(a));
@@ -211,51 +210,14 @@
       container.appendChild(f);
     }
 
-    // The latest paint, waited for after the current task, and never for longer than PAINT_WAIT.
-    function painted() {
-      if (!o.whenPainted) { return Promise.resolve(); }
-      return new Promise(function (done) {
-        var t = setTimeout(done, PAINT_WAIT);
-        function fin() { clearTimeout(t); done(); }
-        Promise.resolve().then(function () { return o.whenPainted(); }).then(fin, fin);
-      });
-    }
-
     // Bring the stored door in line with the design on screen. Resolves true when it matches.
-    // One update at a time. A 409 (closed or removed) resolves false and clears nothing. With no
-    // handle the save is held (the server refuses such a door); the next change after a handle
-    // pick sends it.
-    function update() {
-      if (!token || !cfg.restUrl) { return Promise.resolve(false); }
-      if (!o.hasHandle()) { show('held'); return Promise.resolve(false); }
-      return painted().then(send);
-    }
-    function send() {
-      if (!token) { return false; }
-      if (pending) { return pending.then(function (ok) { return ok ? update() : false; }); }
-      var key = RS.designKey(o.getDesign());
-      if (key === savedKey) { show('saved'); return Promise.resolve(true); }
-      var body = { design: Enquiry.cleanDesign(o.getDesign()) };
-      var work = o.effort ? o.effort() : null;
-      if (work) { body.effort = work; }
-      var shot = snapshot();
-      if (shot) { body.image = shot; }
-      show('saving');
-      var p = Promise.resolve(store.update(token, body)).then(function (res) {
-        pending = null;
-        if (res && res.ok) { savedKey = key; show('saved'); return true; }
-        show('failed');
-        return false;
-      }, function () { pending = null; show('failed'); return false; });
-      pending = p;
-      return p;
-    }
+    function update() { return sync.sync(); }
 
     return {
       render: render,
-      saved: function () { return !!token; },
-      token: function () { return token; },
-      setToken: function (t) { token = t || null; savedKey = token ? RS.designKey(o.getDesign()) : null; saveState = 'saved'; },
+      saved: function () { return !!sync.token(); },
+      token: sync.token,
+      setToken: function (t) { sync.setToken(t); saveState = 'saved'; },
       update: update
     };
   }

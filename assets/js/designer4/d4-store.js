@@ -1,6 +1,6 @@
 // assets/js/designer4/d4-store.js
 // Designer 4's session store: which doors this browser made, the email typed, and the calls to the
-// plugin's d4/* REST routes. Tokens and the email live in sessionStorage (hd_dd_d4_session). The owner
+// plugin's d4/* REST routes (sent through the shared save client, assets/js/save/save-client.js). Tokens and the email live in sessionStorage (hd_dd_d4_session). The owner
 // pair {token, k} from the emailed link is kept in the same tab's sessionStorage (hd_dd_d4_owner), so a
 // reload still works once boot.js has taken k out of the address bar. It is never written to
 // localStorage and never sent anywhere but the plugin's own d4/* routes.
@@ -9,9 +9,9 @@
 //   s.auth()  { token, k } when an owner is set, else { tokens }
 //   s.lead(body) / s.addDoor(body) / s.update(token, body) / s.remove(token) / s.details(body) / s.list()
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) { module.exports = factory(); }
-  else { root.HD_DD_D4Store = factory(); }
-}(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) { module.exports = factory(require('../save/save-client.js')); }
+  else { root.HD_DD_D4Store = factory(root.HD_DD_SaveClient); }
+}(typeof self !== 'undefined' ? self : this, function (SaveClient) {
   'use strict';
 
   var KEY = 'hd_dd_d4_session';
@@ -28,7 +28,7 @@
   }
 
   function create(o) {
-    var api = o.api;
+    var client = SaveClient.create({ api: o.api, pageUrl: o.pageUrl });
     var storage = o.storage === undefined ? defaultStorage() : o.storage;
     var owner = null;
     var tokens = [];
@@ -58,21 +58,11 @@
     }
     function auth() { return owner ? { token: owner.token, k: owner.k } : { tokens: tokens.slice() }; }
 
-    function post(path, body) {
-      try { return Promise.resolve(api(path, { method: 'POST', body: JSON.stringify(body) })); }
-      catch (e) { return Promise.reject(e); }
-    }
     function withAuth(body) { var out = copy(body); out.auth = auth(); return out; }
-    function withPage(body) {
-      var out = copy(body);
-      if (!out.pageUrl && o.pageUrl) { out.pageUrl = o.pageUrl; }
-      return out;
-    }
     function remember(res) {
       if (res && res.ok && res.body && res.body.ok && res.body.token) { addToken(res.body.token); }
       return res;
     }
-    function door(token) { return 'd4/door/' + encodeURIComponent(token); }
 
     return {
       auth: auth,
@@ -83,12 +73,12 @@
       addToken: addToken,
       email: function () { return email; },
       setEmail: function (e) { email = String(e == null ? '' : e); persist(); },
-      lead: function (body) { return post('d4/lead', withPage(body)).then(remember); },
-      addDoor: function (body) { return post('d4/door', withAuth(withPage(body))).then(remember); },
-      update: function (token, body) { return post(door(token), withAuth(body)); },
-      remove: function (token) { return post(door(token) + '/remove', withAuth({})); },
-      details: function (body) { return post('d4/details', withAuth(body)); },
-      list: function () { return post('d4/designs', withAuth({})); }
+      lead: function (body) { return client.lead(body).then(remember); },
+      addDoor: function (body) { return client.addDoor(withAuth(body)).then(remember); },
+      update: function (token, body) { return client.changeDoor(token, withAuth(body)); },
+      remove: function (token) { return client.removeDoor(token, withAuth({})); },
+      details: function (body) { return client.details(withAuth(body)); },
+      list: function () { return client.designs(withAuth({})); }
     };
   }
 
