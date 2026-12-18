@@ -3,7 +3,8 @@
  * Enquiry submission endpoint. Validates + sanitises the customer fields, rebuilds
  * the design in Endurance's exact vocabulary from the SERVER-side catalogue (so the
  * stored labels are authoritative, not client-supplied), persists it, and emails it.
- * Its validation and payload helpers are public so HD_DD_Save can reuse them.
+ * Its validation and payload helpers are public so the design store (HD_DD_Design_Store),
+ * which writes the record, can reuse them.
  *
  * @package HD_Door_Designer
  */
@@ -18,9 +19,24 @@ class HD_DD_Enquiry {
 	/** @var HD_DD_Catalogue */
 	private $catalogue;
 
+	/** @var HD_DD_Design_Store|null Where the enquiry is written (made on first use). */
+	private $store = null;
+
 	public function __construct( HD_DD_Repository $repository, HD_DD_Catalogue $catalogue ) {
 		$this->repository = $repository;
 		$this->catalogue  = $catalogue;
+	}
+
+	/** Write through this store (HD_DD_Plugin hands every route the same one). */
+	public function use_store( HD_DD_Design_Store $store ) {
+		$this->store = $store;
+	}
+
+	private function store() {
+		if ( ! $this->store ) {
+			$this->store = new HD_DD_Design_Store( $this->repository, $this );
+		}
+		return $this->store;
 	}
 
 	/** The server-side catalogue (shared, so it is decoded once per request). */
@@ -177,45 +193,30 @@ class HD_DD_Enquiry {
 		$design_name = $this->clean_design_name( isset( $params['designName'] ) ? $params['designName'] : '', $design );
 
 		// --- Persist + notify ----------------------------------------------
-		$saved = $this->repository->insert(
+		// The store keeps the record, the customer-captured preview (so the request for quote
+		// carries the image too), the honeypot flag, the A/B arm (read by the conversion listener
+		// on hd_dd_enquiry_submitted, see HD_DD_Experiments) and where the visitor came from.
+		$saved = $this->store()->create(
 			array(
-				'name'        => $name,
 				'email'       => $email,
-				'telephone'   => $telephone,
-				'postcode'    => $postcode,
-				'design_name' => $design_name,
 				'design'      => $design,
-				'status'      => $flagged ? 'flagged' : 'new',
-				'payload'     => array(), // filled below once we have the reference.
-				'source_ip'   => $this->client_ip(),
+				'design_name' => $design_name,
 				'kind'        => 'enquiry',
 				'flow'        => $quote_form ? 'classic' : '',
+				'flagged'     => $flagged,
+				'customer'    => compact( 'name', 'telephone', 'postcode' ),
+			),
+			array( 'image' => isset( $params['image'] ) ? (string) $params['image'] : '' ) + $params,
+			array(
+				'found_via' => true,
+				'failed'    => new WP_Error( 'hd_dd_save_failed', __( 'Sorry, we could not save your enquiry. Please try again.', 'hd-door-designer' ), array( 'status' => 500 ) ),
 			)
 		);
-
 		if ( is_wp_error( $saved ) ) {
-			return new WP_Error( 'hd_dd_save_failed', __( 'Sorry, we could not save your enquiry. Please try again.', 'hd-door-designer' ), array( 'status' => 500 ) );
+			return $saved;
 		}
-
-		// Store what the door actually looks like (the customer-captured preview) alongside the
-		// spec, so the request for quote carries the image too.
-		$image = $this->store_design_image( $saved['reference'], isset( $params['image'] ) ? (string) $params['image'] : '' );
-
-		$payload = $this->build_payload( $saved['reference'], compact( 'name', 'email', 'telephone', 'postcode' ), $design, $design_name );
-		if ( $image ) {
-			$payload['image'] = $image['url'];
-		}
-		if ( $flagged ) {
-			$payload['flags'] = array( 'honeypot' );
-		}
-		// A/B test attribution {experimentId, visitorId, arm}: stored for wp-admin and read by
-		// the conversion listener on hd_dd_enquiry_submitted (see HD_DD_Experiments).
-		$experiment = ( isset( $params['experiment'] ) && class_exists( 'HD_DD_Experiments' ) ) ? HD_DD_Experiments::sanitize_ref( $params['experiment'] ) : null;
-		if ( $experiment ) {
-			$payload['experiment'] = $experiment;
-		}
-		$payload = HD_DD_Found_Via::add_to( $payload, $params );
-		$this->repository->update_payload( $saved['id'], $payload );
+		$payload = $saved['payload'];
+		$image   = $saved['image'];
 
 		$recipient = HD_DD_Plugin::settings()['recipient_email'];
 		HD_DD_Mailer::send( $payload, $recipient, $image ? array( $image['path'] ) : array() );
