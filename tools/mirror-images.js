@@ -38,15 +38,28 @@ function download(url, dest) {
   });
 }
 
+// Every image the designer can ask for: the capture's own URLs plus the built manifest (every
+// colour, glass, finish and top-light frame the assembler produces), one entry per file.
+function urlsToMirror(data, manifest) {
+  const byFile = new Map();
+  (data._imageUrls || []).concat((manifest && manifest.images) || []).forEach((u) => {
+    const clean = u.replace(/\?.*$/, '');
+    if (!byFile.has(clean)) { byFile.set(clean, u); }
+  });
+  return Array.from(byFile.values());
+}
+
+// Manifest URLs with no file in the mirror folder (assets/img/endurance).
+function missingFiles(manifest, dir) {
+  return ((manifest && manifest.images) || []).filter((u) => !fs.existsSync(path.join(dir, u.replace(/\?.*$/, ''))));
+}
+
 async function main() {
   const ROOT = path.join(__dirname, '..');
   const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/endurance-catalogue-full.json'), 'utf8'));
-  // Top-light frames are not in the catalogue capture; take them from the built manifest.
-  try {
-    const extra = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/image-manifest.json'), 'utf8')).images
-      .filter((u) => /\/DoorFrames\/[^/]*TopLight\/|\/Glazing\/Top\//.test(u));
-    data._imageUrls = Array.from(new Set((data._imageUrls || []).concat(extra)));
-  } catch (e) { /* no manifest yet: mirror the capture only */ }
+  let manifest = null;
+  try { manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/image-manifest.json'), 'utf8')); } catch (e) { /* no manifest yet: mirror the capture only */ }
+  data._imageUrls = urlsToMirror(data, manifest);
   const total = (data._imageUrls || []).length;
   const plan = mirrorPlan(data);
   const skipped = total - plan.length;
@@ -58,7 +71,20 @@ async function main() {
   }
   console.log('mirrored ' + ok + ' images, ' + fail + ' failed, ' + skipped + ' skipped (non-file URLs) → assets/img/endurance/');
   if (failures.length) { console.log('failed URLs:\n  ' + failures.join('\n  ')); }
+  const missing = missingFiles(manifest, path.join(ROOT, 'assets/img/endurance'));
+  console.log('manifest check: ' + ((manifest && manifest.images.length) || 0) + ' images, ' + missing.length + ' with no file');
+  if (missing.length) { console.log('  ' + missing.join('\n  ')); }
 }
 
-module.exports = { mirrorPlan, download };
-if (require.main === module) { main(); }
+module.exports = { mirrorPlan, download, urlsToMirror, missingFiles };
+if (require.main === module) {
+  if (process.argv.includes('--check')) {
+    const ROOT = path.join(__dirname, '..');
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/image-manifest.json'), 'utf8'));
+    const missing = missingFiles(manifest, path.join(ROOT, 'assets/img/endurance'));
+    console.log(manifest.images.length + ' manifest images, ' + missing.length + ' with no file in assets/img/endurance');
+    missing.forEach((u) => console.log('  ' + u));
+    process.exit(missing.length ? 1 : 0);
+  }
+  main();
+}
